@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Bus Schedule & Tracking — ReadyToRide</title>
+  <link rel="stylesheet" href="css/global.css"/>
+  <link rel="stylesheet" href="css/schedule.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+
+<nav class="navbar" id="navbar">
+  <div class="logo"><a href="index.html"><i class="fa-solid fa-bus-simple"></i> Ready<span>ToRide</span></a></div>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="search.html">Search Buses</a></li>
+    <li><a href="ticket-status.html">My Tickets</a></li>
+    <li><a href="track-bus.html">Track Bus</a></li>
+    <li><a href="schedule.html" class="active">Schedule</a></li>
+    <li id="authLink"></li>
+  </ul>
+  <div class="hamburger" id="hamburger"><span></span><span></span><span></span></div>
+</nav>
+
+<div class="page-wrapper">
+<div class="schedule-page">
+
+  <!-- Header -->
+  <div class="sch-header">
+    <h1 class="section-title"><i class="fa-solid fa-clock"></i> Bus Schedule & Live Timing</h1>
+    <p class="section-subtitle">Real-time stop tracking with ETA and delay calculation</p>
+  </div>
+
+  <!-- Search -->
+  <div class="sch-search card">
+    <div class="sch-search-row">
+      <div class="ts-field">
+        <label><i class="fa-solid fa-hashtag"></i> Bus ID or Ticket ID</label>
+        <input type="number" id="busIdInput" class="form-control" placeholder="Enter Bus ID (e.g. 1)"/>
+      </div>
+      <button class="btn btn-primary" id="loadBtn">
+        <i class="fa-solid fa-clock-rotate-left"></i> Load Schedule
+      </button>
+      <button class="btn btn-outline" id="myTicketBtn">
+        <i class="fa-solid fa-ticket"></i> My Ticket
+      </button>
+    </div>
+    <!-- Quick select -->
+    <div class="quick-buses">
+      <span class="qb-label">Quick load:</span>
+      <button class="qb-btn" onclick="loadBus(1)">Bus 1 — Chennai→CBE</button>
+      <button class="qb-btn" onclick="loadBus(2)">Bus 2 — Chennai→Madurai</button>
+      <button class="qb-btn" onclick="loadBus(3)">Bus 3 — Delhi→Agra</button>
+      <button class="qb-btn" onclick="loadBus(4)">Bus 4 — Mumbai→Pune</button>
+    </div>
+  </div>
+
+  <!-- Empty state -->
+  <div id="emptyState" class="empty-sch card">
+    <i class="fa-solid fa-clock"></i>
+    <h3>Select a Bus to View Schedule</h3>
+    <p>See real-time stop timings, ETA, and delay information for any bus.</p>
+  </div>
+
+  <!-- Main panel -->
+  <div id="mainPanel" style="display:none">
+
+    <!-- Live status bar -->
+    <div class="live-status-bar" id="liveStatusBar">
+      <div class="lsb-item">
+        <div class="lsb-icon clock-icon"><i class="fa-solid fa-clock"></i></div>
+        <div>
+          <div class="lsb-label">Current Time</div>
+          <div class="lsb-value" id="lsbTime">—</div>
+        </div>
+      </div>
+      <div class="lsb-item">
+        <div class="lsb-icon loc-icon"><i class="fa-solid fa-location-dot"></i></div>
+        <div>
+          <div class="lsb-label">Current Location</div>
+          <div class="lsb-value" id="lsbLocation">Fetching...</div>
+        </div>
+      </div>
+      <div class="lsb-item">
+        <div class="lsb-icon stop-icon"><i class="fa-solid fa-circle-dot"></i></div>
+        <div>
+          <div class="lsb-label">Current Stop</div>
+          <div class="lsb-value" id="lsbCurrentStop">—</div>
+        </div>
+      </div>
+      <div class="lsb-item">
+        <div class="lsb-icon next-icon"><i class="fa-solid fa-forward"></i></div>
+        <div>
+          <div class="lsb-label">Next Stop</div>
+          <div class="lsb-value" id="lsbNextStop">—</div>
+        </div>
+      </div>
+      <div class="lsb-item">
+        <div class="lsb-icon eta-icon"><i class="fa-solid fa-hourglass-half"></i></div>
+        <div>
+          <div class="lsb-label">Arrival at Next</div>
+          <div class="lsb-value" id="lsbEta">—</div>
+        </div>
+      </div>
+      <div class="lsb-item">
+        <div class="lsb-icon delay-icon" id="delayIcon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+        <div>
+          <div class="lsb-label">Delay Status</div>
+          <div class="lsb-value" id="lsbDelay">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Next stop announcement -->
+    <div class="next-stop-banner" id="nextStopBanner">
+      <div class="nsb-left">
+        <div class="nsb-label">Next Stop</div>
+        <div class="nsb-stop" id="nsbStop">—</div>
+      </div>
+      <div class="nsb-mid">
+        <div class="nsb-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+      </div>
+      <div class="nsb-right">
+        <div class="nsb-label">Scheduled</div>
+        <div class="nsb-time" id="nsbScheduled">—</div>
+      </div>
+      <div class="nsb-divider"></div>
+      <div class="nsb-right">
+        <div class="nsb-label">ETA</div>
+        <div class="nsb-eta" id="nsbEta">—</div>
+      </div>
+      <div class="nsb-delay" id="nsbDelay">—</div>
+    </div>
+
+    <!-- Layout: map + schedule -->
+    <div class="sch-layout">
+
+      <!-- Map -->
+      <div class="sch-map-wrapper card">
+        <div class="map-toolbar">
+          <div class="live-dot"></div>
+          <span id="mapLabel">Live Tracking</span>
+          <span class="map-updated" id="mapUpdated">—</span>
+          <button class="map-btn" id="centerBtn"><i class="fa-solid fa-crosshairs"></i></button>
+        </div>
+        <div id="scheduleMap"></div>
+      </div>
+
+      <!-- Schedule panel -->
+      <div class="sch-stops-panel">
+
+        <!-- Bus info -->
+        <div class="bus-info-card card">
+          <div class="bic-route">
+            <span id="bicFrom" class="bic-city">—</span>
+            <i class="fa-solid fa-arrow-right" style="color:var(--primary-lt)"></i>
+            <span id="bicTo" class="bic-city">—</span>
+          </div>
+          <div class="bic-meta">
+            <span id="bicName"></span>
+            <span id="bicSpeed"></span>
+            <span id="bicProgress"></span>
+          </div>
+        </div>
+
+        <!-- Stop list -->
+        <div class="stops-schedule card">
+          <div class="ss-header">
+            <h3><i class="fa-solid fa-list-ol"></i> Stop Schedule</h3>
+            <div class="ss-legend">
+              <span class="ssl passed">Passed</span>
+              <span class="ssl current">Current</span>
+              <span class="ssl next">Next</span>
+              <span class="ssl upcoming">Upcoming</span>
+            </div>
+          </div>
+          <div id="stopsList" class="stops-list-sch"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Debug console -->
+    <div class="debug-panel card" id="debugPanel">
+      <div class="debug-header" onclick="toggleDebug()">
+        <i class="fa-solid fa-terminal"></i> Debug Console
+        <i class="fa-solid fa-chevron-down" id="debugChevron"></i>
+      </div>
+      <div id="debugBody" class="debug-body" style="display:none">
+        <pre id="debugLog"></pre>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<footer><p>&copy; 2024 ReadyToRide</p></footer>
+<script src="js/api.js"></script>
+<script>
+// ── CONFIG ────────────────────────────────────────────────────
+const OPENCAGE_KEY   = 'YOUR_OPENCAGE_API_KEY'; // optional
+const POLL_MS        = 5000;
+
+// ── STATE ─────────────────────────────────────────────────────
+let map, busMarker, routePolyline;
+let stopMarkers  = [];
+let pollTimer    = null;
+let currentBusId = null;
+let geocodeCache = {};
+
+// ── INIT ──────────────────────────────────────────────────────
+if (!Session.isLoggedIn()) window.location.href = 'login.html';
+
+window.addEventListener('scroll', () =>
+  document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 20));
+document.getElementById('hamburger').addEventListener('click', () =>
+  document.getElementById('navLinks').classList.toggle('open'));
+
+const authLink = document.getElementById('authLink');
+authLink.innerHTML = `<a href="#" id="logoutBtn" class="nav-btn"
+  style="background:linear-gradient(135deg,var(--secondary),#c0253e)">
+  <i class="fa-solid fa-right-from-bracket"></i> Logout</a>`;
+document.getElementById('logoutBtn').addEventListener('click', async (e) => {
+  e.preventDefault();
+  try { await Api.userLogout(Session.token()); } catch(_) {}
+  Session.clear(); window.location.href = 'login.html';
+});
+
+document.getElementById('loadBtn').addEventListener('click', () => {
+  const id = document.getElementById('busIdInput').value.trim();
+  if (!id) { showToast('Please enter a Bus ID','error'); return; }
+  loadBus(parseInt(id));
+});
+
+document.getElementById('myTicketBtn').addEventListener('click', async () => {
+  const rid = localStorage.getItem('rtr_reservationId');
+  if (!rid) { showToast('No active ticket found','error'); return; }
+  try {
+    const res = await Api.getReservation(rid, Session.token());
+    if (res.bus) loadBus(res.bus.busId);
+  } catch(e) { showToast(e.message,'error'); }
+});
+
+document.getElementById('busIdInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('loadBtn').click();
+});
+
+// ── LOAD BUS ──────────────────────────────────────────────────
+async function loadBus(busId) {
+  currentBusId = busId;
+  document.getElementById('busIdInput').value = busId;
+  showLoader();
+
+  try {
+    // Load stops first for map init
+    const stops = await Api.getStops(busId, Session.token());
+    if (!stops || stops.length === 0) {
+      showToast('No stops defined for this bus','error');
+      hideLoader();
+      return;
+    }
+
+    document.getElementById('emptyState').style.display = 'none';
+    document.getElementById('mainPanel').style.display  = 'block';
+
+    initMap(stops);
+
+    // Start polling
+    if (pollTimer) clearInterval(pollTimer);
+    await poll();
+    pollTimer = setInterval(poll, POLL_MS);
+
+  } catch(e) {
+    showToast(e.message,'error');
+  } finally {
+    hideLoader();
+  }
+}
+
+// ── POLL STATUS ───────────────────────────────────────────────
+async function poll() {
+  try {
+    const status = await Api.getScheduleStatus(currentBusId, Session.token());
+    updateUI(status);
+    await reverseGeocode(status.currentLat, status.currentLng, status);
+  } catch(e) {
+    console.warn('[Poll error]', e.message);
+  }
+}
+
+// ── UPDATE UI ─────────────────────────────────────────────────
+function updateUI(s) {
+  // Status bar
+  document.getElementById('lsbTime').textContent        = s.currentTime;
+  document.getElementById('lsbCurrentStop').textContent = s.currentStop || '—';
+  document.getElementById('lsbNextStop').textContent    = s.nextStop    || '—';
+  document.getElementById('lsbEta').textContent         = s.nextStopEta || '—';
+  document.getElementById('lsbDelay').textContent       = s.delayLabel  || '—';
+
+  // Delay icon color
+  const di = document.getElementById('delayIcon');
+  if (s.delayMinutes > 0)       di.style.color = 'var(--danger)';
+  else if (s.delayMinutes < 0)  di.style.color = 'var(--accent)';
+  else                          di.style.color = '#fbbf24';
+
+  // Next stop banner
+  document.getElementById('nsbStop').textContent      = s.nextStop          || '—';
+  document.getElementById('nsbScheduled').textContent = s.nextStopScheduled || '—';
+  document.getElementById('nsbEta').textContent       = s.nextStopEta       || '—';
+  const delayEl = document.getElementById('nsbDelay');
+  delayEl.textContent  = s.delayLabel || 'On Time';
+  delayEl.className    = 'nsb-delay ' + (s.delayMinutes > 0 ? 'late' : s.delayMinutes < 0 ? 'early' : 'ontime');
+
+  // Bus info card
+  document.getElementById('bicFrom').textContent     = s.routeFrom || '—';
+  document.getElementById('bicTo').textContent       = s.routeTo   || '—';
+  document.getElementById('bicName').innerHTML       = `<i class="fa-solid fa-bus"></i> ${s.busName||'—'}`;
+  document.getElementById('bicSpeed').innerHTML      = `<i class="fa-solid fa-gauge-high"></i> ${s.speedKmh||0} km/h`;
+  document.getElementById('bicProgress').innerHTML   = `<i class="fa-solid fa-route"></i> ${s.progressPercent||0}%`;
+
+  // Map
+  if (busMarker) busMarker.setLatLng([s.currentLat, s.currentLng]);
+
+  // Timestamp
+  document.getElementById('mapUpdated').textContent = 'Updated ' + new Date().toLocaleTimeString();
+
+  // Render stops
+  renderStops(s.stops, s);
+
+  // Debug
+  logDebug(s);
+}
+
+// ── RENDER STOPS ──────────────────────────────────────────────
+function renderStops(stops, s) {
+  if (!stops || stops.length === 0) return;
+  const list = document.getElementById('stopsList');
+
+  list.innerHTML = stops.map((stop, i) => {
+    const isCurrent  = stop.status === 'CURRENT';
+    const isNext     = stop.status === 'NEXT';
+    const isPassed   = stop.status === 'PASSED';
+    const isUpcoming = stop.status === 'UPCOMING';
+
+    const delayStr = stop.delayMinutes === 0 ? 'On Time'
+      : stop.delayMinutes > 0 ? `+${stop.delayMinutes} min late`
+      : `${Math.abs(stop.delayMinutes)} min early`;
+
+    return `
+    <div class="stop-row ${stop.status.toLowerCase()}" id="sr-${i}">
+      <div class="sr-left">
+        <div class="sr-num">${stop.stopOrder}</div>
+        <div class="sr-line-wrap">
+          <div class="sr-dot ${stop.status.toLowerCase()}"></div>
+          ${i < stops.length-1 ? `<div class="sr-connector ${isPassed?'passed':''}"></div>` : ''}
+        </div>
+      </div>
+      <div class="sr-body">
+        <div class="sr-top">
+          <div class="sr-name">${stop.stopName}</div>
+          <div class="sr-badges">
+            ${isCurrent  ? '<span class="sr-badge current-badge"><i class="fa-solid fa-circle-dot"></i> Current</span>' : ''}
+            ${isNext     ? '<span class="sr-badge next-badge"><i class="fa-solid fa-forward"></i> Next</span>' : ''}
+          </div>
+        </div>
+        <div class="sr-times">
+          <div class="sr-time-item">
+            <span class="sr-time-label">Scheduled</span>
+            <span class="sr-time-val">${stop.scheduledTime}</span>
+          </div>
+          <div class="sr-time-item">
+            <span class="sr-time-label">ETA</span>
+            <span class="sr-time-val ${isNext||isCurrent?'eta-highlight':''}">${stop.etaTime}</span>
+          </div>
+          ${!isPassed ? `
+          <div class="sr-time-item">
+            <span class="sr-time-label">Status</span>
+            <span class="sr-delay ${stop.delayMinutes>0?'late':stop.delayMinutes<0?'early':'ontime'}">${delayStr}</span>
+          </div>` : ''}
+        </div>
+        ${isCurrent ? `
+        <div class="sr-current-msg">
+          <i class="fa-solid fa-bus"></i>
+          Bus is currently near <strong>${s.currentArea||stop.stopName}</strong>
+        </div>` : ''}
+        ${isNext ? `
+        <div class="sr-next-msg">
+          <i class="fa-solid fa-clock"></i>
+          Next Stop: <strong>${stop.stopName}</strong> at <strong>${stop.etaTime}</strong>
+        </div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+
+  // Scroll current stop into view
+  const currentEl = list.querySelector('.stop-row.current');
+  if (currentEl) currentEl.scrollIntoView({ behavior:'smooth', block:'center' });
+
+  // Update stop markers on map
+  updateStopMarkers(stops);
+}
+
+// ── MAP ───────────────────────────────────────────────────────
+function initMap(stops) {
+  if (map) { map.remove(); map = null; }
+
+  const mid = [stops[Math.floor(stops.length/2)].latitude,
+               stops[Math.floor(stops.length/2)].longitude];
+
+  map = L.map('scheduleMap').setView(mid, 8);
+
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    attribution:'&copy; OpenStreetMap &copy; CARTO', maxZoom:18
+  }).addTo(map);
+
+  // Route polyline
+  const coords = stops.map(s => [s.latitude, s.longitude]);
+  routePolyline = L.polyline(coords, {
+    color:'#7c3aed', weight:4, opacity:0.7, dashArray:'8,4'
+  }).addTo(map);
+
+  // Stop markers
+  stops.forEach((stop, i) => {
+    const isFirst = i === 0;
+    const isLast  = i === stops.length - 1;
+    const icon = L.divIcon({
+      html: `<div class="stop-map-dot ${isFirst?'first':isLast?'last':'mid'}">
+               <span>${stop.stopOrder}</span>
+             </div>`,
+      className:'', iconSize:[28,28], iconAnchor:[14,14]
+    });
+    const m = L.marker([stop.latitude, stop.longitude], { icon })
+      .addTo(map)
+      .bindPopup(`<b>${stop.stopName}</b><br>Scheduled: ${stop.scheduledTime}`);
+    stopMarkers.push(m);
+  });
+
+  // Bus marker
+  busMarker = L.marker([stops[0].latitude, stops[0].longitude], {
+    icon: L.divIcon({
+      html:`<div class="map-bus-icon"><i class="fa-solid fa-bus"></i></div>`,
+      className:'bus-map-marker', iconSize:[40,40], iconAnchor:[20,20]
+    })
+  }).addTo(map);
+
+  map.fitBounds(routePolyline.getBounds(), { padding:[40,40] });
+
+  document.getElementById('centerBtn').onclick = () =>
+    map.fitBounds(routePolyline.getBounds(), { padding:[40,40] });
+}
+
+function updateStopMarkers(stops) {
+  stops.forEach((stop, i) => {
+    if (!stopMarkers[i]) return;
+    const el = stopMarkers[i].getElement();
+    if (!el) return;
+    const dot = el.querySelector('.stop-map-dot');
+    if (dot) {
+      dot.classList.remove('passed','current-stop','next-stop');
+      if (stop.status === 'PASSED')   dot.classList.add('passed');
+      if (stop.status === 'CURRENT')  dot.classList.add('current-stop');
+      if (stop.status === 'NEXT')     dot.classList.add('next-stop');
+    }
+  });
+}
+
+// ── REVERSE GEOCODING ─────────────────────────────────────────
+async function reverseGeocode(lat, lng, status) {
+  const key = `${lat.toFixed(3)},${lng.toFixed(3)}`;
+  if (geocodeCache[key]) {
+    document.getElementById('lsbLocation').textContent = geocodeCache[key];
+    return;
+  }
+
+  document.getElementById('lsbLocation').innerHTML =
+    '<i class="fa-solid fa-spinner fa-spin"></i> Fetching...';
+
+  try {
+    // Nominatim (free, no key)
+    const url = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&addressdetails=1`;
+    const res  = await fetch(url, { headers:{'Accept-Language':'en'} });
+    const json = await res.json();
+
+    console.log('[Nominatim]', json);
+
+    const addr = json.address || {};
+    const area = addr.suburb || addr.neighbourhood || addr.village ||
+                 addr.hamlet || addr.road || addr.county || '';
+    const city = addr.city   || addr.town || addr.state_district || '';
+    const state= addr.state  || '';
+
+    const parts = [area, city, state].filter(Boolean);
+    const name  = parts.length > 0 ? parts.join(', ') : json.display_name || 'En Route';
+
+    geocodeCache[key] = name;
+    document.getElementById('lsbLocation').textContent = name;
+
+    // Update status bar location
+    if (status) {
+      document.getElementById('lsbLocation').textContent = name;
+    }
+
+  } catch(e) {
+    // Fallback to stop name
+    document.getElementById('lsbLocation').textContent =
+      'Near ' + (status.currentArea || status.currentStop || 'En Route');
+  }
+}
+
+// ── DEBUG ─────────────────────────────────────────────────────
+function logDebug(s) {
+  const log = document.getElementById('debugLog');
+  const entry = {
+    timestamp:       new Date().toISOString(),
+    current_time:    s.currentTime,
+    current_stop:    s.currentStop,
+    scheduled_time:  s.currentStopScheduled,
+    next_stop:       s.nextStop,
+    next_scheduled:  s.nextStopScheduled,
+    eta:             s.nextStopEta,
+    delay_minutes:   s.delayMinutes,
+    delay_label:     s.delayLabel,
+    speed_kmh:       s.speedKmh,
+    distance_to_next:s.distanceToNextKm,
+    progress:        s.progressPercent + '%',
+    lat:             s.currentLat?.toFixed(5),
+    lng:             s.currentLng?.toFixed(5),
+  };
+  console.log('[SCHEDULE DEBUG]', entry);
+  log.textContent = JSON.stringify(entry, null, 2);
+}
+
+function toggleDebug() {
+  const body = document.getElementById('debugBody');
+  const chev = document.getElementById('debugChevron');
+  const open = body.style.display !== 'none';
+  body.style.display = open ? 'none' : 'block';
+  chev.style.transform = open ? '' : 'rotate(180deg)';
+}
+</script>
+</body>
+</html>

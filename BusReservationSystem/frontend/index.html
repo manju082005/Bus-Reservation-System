@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ReadyToRide — Bus Reservation</title>
+  <link rel="stylesheet" href="css/global.css"/>
+  <link rel="stylesheet" href="css/home.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+</head>
+<body>
+
+<nav class="navbar" id="navbar">
+  <div class="logo"><i class="fa-solid fa-bus-simple"></i> Ready<span>ToRide</span></div>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="index.html" class="active">Home</a></li>
+    <li><a href="search.html">Search Buses</a></li>
+    <li><a href="ticket-status.html">My Tickets</a></li>
+    <li><a href="track-bus.html">Track Bus</a></li>
+    <li id="authLink"><a href="login.html" class="nav-btn">Login</a></li>
+  </ul>
+  <div class="hamburger" id="hamburger"><span></span><span></span><span></span></div>
+</nav>
+
+<div class="page-wrapper">
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-content">
+      <div class="hero-badge"><i class="fa-solid fa-star"></i> Tamil Nadu's #1 Bus Booking Platform</div>
+      <h1>Travel Smarter,<br/><span>Book Faster</span></h1>
+      <p>Search buses across Tamil Nadu and India. Real-time availability, instant confirmation.</p>
+
+      <!-- Search form -->
+      <div class="search-box card">
+        <form id="searchForm">
+          <div class="search-fields">
+            <div class="search-field">
+              <label><i class="fa-solid fa-location-dot"></i> From</label>
+              <input type="text" id="fromCity" class="form-control" placeholder="e.g. Chennai" list="cityList" required/>
+            </div>
+            <div class="swap-btn" id="swapBtn" title="Swap cities">
+              <i class="fa-solid fa-arrow-right-arrow-left"></i>
+            </div>
+            <div class="search-field">
+              <label><i class="fa-solid fa-location-dot" style="color:var(--secondary)"></i> To</label>
+              <input type="text" id="toCity" class="form-control" placeholder="e.g. Coimbatore" list="cityList" required/>
+            </div>
+            <div class="search-field">
+              <label><i class="fa-solid fa-calendar"></i> Date</label>
+              <input type="date" id="travelDate" class="form-control" required/>
+            </div>
+            <div class="search-field" style="max-width:110px">
+              <label><i class="fa-solid fa-users"></i> Seats</label>
+              <select id="numSeats" class="form-control">
+                <option value="1">1</option><option value="2">2</option>
+                <option value="3">3</option><option value="4">4</option>
+                <option value="5">5</option><option value="6">6</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-primary search-btn">
+              <i class="fa-solid fa-magnifying-glass"></i> Search
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+    <div class="hero-image">
+      <div class="bus-animation"><i class="fa-solid fa-bus-simple"></i></div>
+    </div>
+  </section>
+
+  <!-- Stats -->
+  <section class="stats-section">
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-num">100+</div><div class="stat-label">TN Routes</div></div>
+      <div class="stat-card"><div class="stat-num">500+</div><div class="stat-label">Daily Buses</div></div>
+      <div class="stat-card"><div class="stat-num">1M+</div><div class="stat-label">Happy Travellers</div></div>
+      <div class="stat-card"><div class="stat-num">24/7</div><div class="stat-label">Support</div></div>
+    </div>
+  </section>
+
+  <!-- Popular Routes -->
+  <section class="popular-section">
+    <h2 class="section-title">Popular Tamil Nadu Routes</h2>
+    <p class="section-subtitle">Most booked routes this week</p>
+    <div class="routes-grid" id="popularRoutes"></div>
+  </section>
+
+  <!-- Features -->
+  <section class="features-section">
+    <h2 class="section-title">Why ReadyToRide?</h2>
+    <p class="section-subtitle">Everything you need for a smooth journey</p>
+    <div class="features-grid">
+      <div class="feature-card card"><div class="feature-icon"><i class="fa-solid fa-shield-halved"></i></div><h3>Secure Booking</h3><p>Bank-grade security for all transactions.</p></div>
+      <div class="feature-card card"><div class="feature-icon"><i class="fa-solid fa-bolt"></i></div><h3>Instant Confirmation</h3><p>Book your seat in under 60 seconds.</p></div>
+      <div class="feature-card card"><div class="feature-icon"><i class="fa-solid fa-rotate-left"></i></div><h3>Easy Cancellation</h3><p>Cancel anytime with hassle-free refund.</p></div>
+      <div class="feature-card card"><div class="feature-icon"><i class="fa-solid fa-location-crosshairs"></i></div><h3>Live Tracking</h3><p>Track your bus in real-time on the map.</p></div>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  <p>&copy; 2024 ReadyToRide. All rights reserved. | <a href="#">Privacy Policy</a> | <a href="#">Terms</a></p>
+</footer>
+
+<!-- City datalist -->
+<datalist id="cityList">
+  <option value="Chennai"/><option value="Coimbatore"/><option value="Madurai"/>
+  <option value="Trichy"/><option value="Salem"/><option value="Tirunelveli"/>
+  <option value="Vellore"/><option value="Kanyakumari"/><option value="Ooty"/>
+  <option value="Thanjavur"/><option value="Pondicherry"/><option value="Kumbakonam"/>
+  <option value="Nagercoil"/><option value="Dindigul"/><option value="Erode"/>
+  <option value="Tiruppur"/><option value="Rameswaram"/><option value="Thoothukudi"/>
+  <option value="Nagapattinam"/><option value="Virudhunagar"/><option value="Dharmapuri"/>
+  <option value="Hosur"/><option value="Krishnagiri"/><option value="Kanchipuram"/>
+  <option value="Mumbai"/><option value="Delhi"/><option value="Bangalore"/>
+  <option value="Hyderabad"/><option value="Goa"/><option value="Jaipur"/>
+</datalist>
+
+<script src="js/api.js"></script>
+<script>
+  // Navbar scroll effect
+  window.addEventListener('scroll', () => {
+    document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 20);
+  });
+
+  // Set min date
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('travelDate').min   = today;
+  document.getElementById('travelDate').value = today;
+
+  // Swap cities
+  document.getElementById('swapBtn').addEventListener('click', () => {
+    const f = document.getElementById('fromCity'), t = document.getElementById('toCity');
+    [f.value, t.value] = [t.value, f.value];
+  });
+
+  // Nav auth
+  const authLink = document.getElementById('authLink');
+  if (Session.isLoggedIn()) {
+    authLink.innerHTML = `<a href="#" id="logoutBtn" class="nav-btn"
+      style="background:linear-gradient(135deg,var(--secondary),#c0253e)">
+      <i class="fa-solid fa-right-from-bracket"></i> Logout</a>`;
+    document.getElementById('logoutBtn').addEventListener('click', async (e) => {
+      e.preventDefault();
+      try { if (Session.isAdmin()) await Api.adminLogout(Session.token());
+            else await Api.userLogout(Session.token()); } catch(_) {}
+      Session.clear(); window.location.reload();
+    });
+  }
+
+  document.getElementById('hamburger').addEventListener('click', () =>
+    document.getElementById('navLinks').classList.toggle('open'));
+
+  // Search
+  document.getElementById('searchForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const from  = document.getElementById('fromCity').value.trim();
+    const to    = document.getElementById('toCity').value.trim();
+    const date  = document.getElementById('travelDate').value;
+    const seats = document.getElementById('numSeats').value;
+    if (!from || !to) { showToast('Please enter source and destination','error'); return; }
+    if (!Session.isLoggedIn()) { showToast('Please login to search buses','error'); setTimeout(()=>window.location.href='login.html',1000); return; }
+    window.location.href = `search.html?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&date=${date}&seats=${seats}`;
+  });
+
+  // Popular routes
+  const routes = [
+    {from:'Chennai',to:'Coimbatore',dur:'8h',price:'₹300'},
+    {from:'Chennai',to:'Madurai',dur:'7h',price:'₹300'},
+    {from:'Chennai',to:'Trichy',dur:'5h',price:'₹300'},
+    {from:'Chennai',to:'Pondicherry',dur:'3h',price:'₹300'},
+    {from:'Coimbatore',to:'Ooty',dur:'2h',price:'₹300'},
+    {from:'Madurai',to:'Rameswaram',dur:'3h',price:'₹300'},
+    {from:'Chennai',to:'Kanyakumari',dur:'11h',price:'₹850'},
+    {from:'Coimbatore',to:'Madurai',dur:'4h',price:'₹300'},
+    {from:'Chennai',to:'Ooty',dur:'9h',price:'₹550'},
+  ];
+  const grid = document.getElementById('popularRoutes');
+  routes.forEach(r => {
+    grid.innerHTML += `<div class="route-card card"
+      onclick="window.location.href='search.html?from=${r.from}&to=${r.to}'">
+      <div class="route-cities">
+        <span class="city">${r.from}</span>
+        <div class="route-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+        <span class="city">${r.to}</span>
+      </div>
+      <div class="route-meta">
+        <span><i class="fa-solid fa-clock"></i> ${r.dur}</span>
+        <span class="route-price">from ${r.price}</span>
+      </div>
+    </div>`;
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Search Buses — ReadyToRide</title>
+  <link rel="stylesheet" href="css/global.css"/>
+  <link rel="stylesheet" href="css/search.css"/>
+  <link rel="stylesheet" href="css/datepicker.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="logo"><a href="index.html"><i class="fa-solid fa-bus-simple"></i> Ready<span>ToRide</span></a></div>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="search.html" class="active">Search Buses</a></li>
+    <li><a href="ticket-status.html">My Tickets</a></li>
+    <li><a href="track-bus.html">Track Bus</a></li>
+    <li id="authLink"></li>
+  </ul>
+  <div class="hamburger" id="hamburger"><span></span><span></span><span></span></div>
+</nav>
+
+<div class="page-wrapper">
+
+  <!-- Search bar -->
+  <div class="search-header">
+    <form id="searchForm" class="search-bar card">
+      <div class="sb-field">
+        <label><i class="fa-solid fa-location-dot"></i> From</label>
+        <input type="text" id="fromCity" class="form-control" placeholder="Departure city" required/>
+      </div>
+      <div class="sb-swap" id="swapBtn"><i class="fa-solid fa-arrow-right-arrow-left"></i></div>
+      <div class="sb-field">
+        <label><i class="fa-solid fa-location-dot" style="color:var(--secondary)"></i> To</label>
+        <input type="text" id="toCity" class="form-control" placeholder="Destination city" required/>
+      </div>
+      <div class="sb-field">
+        <label><i class="fa-solid fa-calendar"></i> Date</label>
+        <div id="dpContainer"></div>
+      </div>
+      <div class="sb-field sb-field-sm">
+        <label><i class="fa-solid fa-users"></i> Seats</label>
+        <select id="numSeats" class="form-control">
+          <option value="1">1 Seat</option>
+          <option value="2">2 Seats</option>
+          <option value="3">3 Seats</option>
+          <option value="4">4 Seats</option>
+          <option value="5">5 Seats</option>
+          <option value="6">6 Seats</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary">
+        <i class="fa-solid fa-magnifying-glass"></i> Search
+      </button>
+    </form>
+  </div>
+
+  <!-- Results -->
+  <div class="results-section">
+    <div id="resultsHeader" class="results-header" style="display:none">
+      <h2 id="resultsTitle"></h2>
+      <span id="resultsCount" class="badge"></span>
+      <span id="seatsInfo" class="badge" style="background:rgba(16,185,129,0.15);border-color:rgba(16,185,129,0.3);color:var(--accent)"></span>
+      <span id="dateInfo" class="badge" style="background:rgba(59,130,246,0.12);border:1px solid rgba(59,130,246,0.25);color:#60a5fa"><i class="fa-solid fa-calendar" style="margin-right:.3rem"></i></span>
+    </div>
+
+    <div id="busContainer" class="bus-list">
+      <div class="empty-state" id="emptyState">
+        <i class="fa-solid fa-bus-simple"></i>
+        <h3>Search for Buses</h3>
+        <p>Enter your departure city, destination, travel date and number of seats.</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer><p>&copy; 2024 ReadyToRide</p></footer>
+
+<script src="js/api.js"></script>
+<script src="js/datepicker.js"></script>
+<script>
+  if (!Session.isLoggedIn()) { showToast('Please login first','error'); setTimeout(()=>window.location.href='login.html',1000); }
+
+  // Nav
+  const authLink = document.getElementById('authLink');
+  authLink.innerHTML = Session.isLoggedIn()
+    ? `<a href="#" id="logoutBtn" class="nav-btn" style="background:linear-gradient(135deg,var(--secondary),#c0253e)"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>`
+    : `<a href="login.html" class="nav-btn">Login</a>`;
+  document.getElementById('logoutBtn')?.addEventListener('click', async (e) => {
+    e.preventDefault();
+    try { await Api.userLogout(Session.token()); } catch(_) {}
+    Session.clear(); window.location.href = 'login.html';
+  });
+
+  document.getElementById('hamburger').addEventListener('click', () =>
+    document.getElementById('navLinks').classList.toggle('open'));
+
+  // Pre-fill from URL params
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('from'))  document.getElementById('fromCity').value = params.get('from');
+  if (params.get('to'))    document.getElementById('toCity').value   = params.get('to');
+  if (params.get('seats')) document.getElementById('numSeats').value = params.get('seats');
+
+  // ── Custom DatePicker ─────────────────────────────────────
+  const dp = new DatePicker('#dpContainer', {
+    onChange: (dateStr) => {
+      console.log('[DatePicker] Selected:', dateStr);
+      // Auto-search when date changes AND cities are already filled
+      const from = document.getElementById('fromCity').value.trim();
+      const to   = document.getElementById('toCity').value.trim();
+      if (from && to) {
+        searchBuses();
+      }
+    }
+  });
+
+  // Set initial date from URL param or today
+  dp.setValue(params.get('date') || new Date().toISOString().split('T')[0]);
+
+  // Helper to get selected date
+  function getSelectedDate() { return dp.getValue(); }
+
+  document.getElementById('swapBtn').addEventListener('click', () => {
+    const f = document.getElementById('fromCity'), t = document.getElementById('toCity');
+    [f.value, t.value] = [t.value, f.value];
+    // Re-search after swap if date is set
+    if (dp.getValue() && f.value && t.value) searchBuses();
+  });
+
+  if (params.get('from') && params.get('to')) searchBuses();
+  document.getElementById('searchForm').addEventListener('submit', (e) => { e.preventDefault(); searchBuses(); });
+
+  // Fare by bus type
+  function getFare(busType) {
+    const f = {'AC Sleeper':850,'AC Seater':550,'Non-AC Seater':300,'Non-AC Sleeper':450};
+    return f[busType] || 400;
+  }
+
+  // ── Departure time check ──────────────────────────────────
+  /**
+   * Returns true if the bus has already departed on the selected travel date.
+   * depTime format: "22:00" or "06:30"
+   * travelDate format: "2024-12-01"
+   */
+  function hasDeparted(depTime, travelDate) {
+    if (!depTime || !travelDate) return false;
+    try {
+      const now        = new Date();
+      const todayStr   = now.toISOString().split('T')[0];
+      // Only check departure time if travel date is TODAY
+      if (travelDate !== todayStr) return false;
+
+      const [h, m]     = depTime.split(':').map(Number);
+      const departure  = new Date();
+      departure.setHours(h, m, 0, 0);
+
+      const departed = now > departure;
+      if (departed) {
+        console.log(`[Departure Check] Bus departs at ${depTime} — current time ${now.toLocaleTimeString()} — DEPARTED`);
+      }
+      return departed;
+    } catch(_) { return false; }
+  }
+
+  /** Format "22:00" → "10:00 PM" */
+  function fmt24to12(t) {
+    if (!t) return 'N/A';
+    try {
+      const [h, m] = t.split(':').map(Number);
+      const d = new Date(); d.setHours(h, m, 0, 0);
+      return d.toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit', hour12:true });
+    } catch(_) { return t; }
+  }
+
+  function getAmenities(busType) {
+    const a = ['<span class="amenity"><i class="fa-solid fa-wifi"></i> WiFi</span>',
+               '<span class="amenity"><i class="fa-solid fa-plug"></i> Charging</span>'];
+    if (busType?.includes('AC'))      a.push('<span class="amenity"><i class="fa-solid fa-snowflake"></i> AC</span>');
+    if (busType?.includes('Sleeper')) a.push('<span class="amenity"><i class="fa-solid fa-bed"></i> Sleeper</span>');
+    else                              a.push('<span class="amenity"><i class="fa-solid fa-chair"></i> Seater</span>');
+    a.push('<span class="amenity"><i class="fa-solid fa-bottle-water"></i> Water</span>');
+    return a.join('');
+  }
+
+  async function searchBuses() {
+    const from  = document.getElementById('fromCity').value.trim();
+    const to    = document.getElementById('toCity').value.trim();
+    const date  = getSelectedDate();
+    const seats = parseInt(document.getElementById('numSeats').value);
+
+    if (!from || !to) { showToast('Please enter departure and destination cities','error'); return; }
+    if (!date)        { showToast('Please select a travel date','error'); return; }
+
+    console.log(`[Search] ${from} → ${to} | Date: ${date} | Seats: ${seats}`);
+
+    showLoader();
+    try {
+      // Pass date to backend — it filters out departed buses for today
+      const url = new URL('http://localhost:8080/api/buses/search');
+      url.searchParams.set('from',  from);
+      url.searchParams.set('to',    to);
+      url.searchParams.set('date',  date);
+      url.searchParams.set('token', Session.token());
+
+      const res  = await fetch(url.toString());
+      const data = await res.json();
+
+      if (!res.ok) throw new Error(data.message || 'Search failed');
+
+      // Client-side seat filter
+      const filtered = data.filter(b => b.availableSeats >= seats);
+      renderBuses(filtered, from, to, date, seats, data.length);
+    } catch (err) {
+      renderEmpty(err.message);
+    } finally {
+      hideLoader();
+    }
+  }
+
+  function renderBuses(buses, from, to, date, seats, total) {
+    const container = document.getElementById('busContainer');
+    const header    = document.getElementById('resultsHeader');
+    document.getElementById('resultsTitle').textContent  = `${from} → ${to}`;
+    document.getElementById('resultsCount').textContent  = `${buses.length} bus${buses.length!==1?'es':''} found`;
+    document.getElementById('seatsInfo').textContent     = `${seats} seat${seats>1?'s':''} requested`;
+    // Show selected date in header
+    const dateEl = document.getElementById('dateInfo');
+    if (dateEl) {
+      const d = new Date(date + 'T00:00:00');
+      dateEl.textContent = d.toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric' });
+    }
+    header.style.display = 'flex';
+
+    if (buses.length === 0) {
+      container.innerHTML = `<div class="empty-state">
+        <i class="fa-solid fa-circle-exclamation" style="color:var(--secondary)"></i>
+        <h3>No Buses Available</h3>
+        <p>No buses with ${seats} available seat${seats>1?'s':''} found from ${from} to ${to}.<br>Try reducing the number of seats or choose a different date.</p>
+      </div>`; return;
+    }
+
+    container.innerHTML = buses.map(bus => {
+      const fare       = bus.price || getFare(bus.busType);
+      const totalFare  = fare * seats;
+      const isLow      = bus.availableSeats <= 5;
+      const departed   = hasDeparted(bus.departureTime, date);
+      const noSeats    = bus.availableSeats < seats;
+
+      let btnHtml;
+      if (departed) {
+        btnHtml = `<button class="btn btn-departed" disabled title="This bus has already departed">
+          <i class="fa-solid fa-flag-checkered"></i> Departed
+        </button>`;
+      } else if (noSeats) {
+        btnHtml = `<button class="btn btn-primary book-btn" disabled>
+          <i class="fa-solid fa-ban"></i> Not Enough Seats
+        </button>`;
+      } else {
+        btnHtml = `<button class="btn btn-primary book-btn"
+          onclick="selectBus(${bus.busId},'${bus.busName}','${bus.routeFrom}','${bus.routeTo}','${date}',${bus.availableSeats},${seats},'${bus.busType||''}','${bus.driverName||''}','${bus.departureTime||''}','${bus.arrivalTime||''}',${fare})">
+          <i class="fa-solid fa-ticket"></i> Book Now
+        </button>`;
+      }
+
+      return `
+      <div class="bus-card card ${departed ? 'bus-departed' : ''}">
+        <div class="bus-main">
+          <div class="bus-info">
+            <h3 class="bus-name">${bus.busName}</h3>
+            <span class="bus-type-badge">${bus.busType||'Standard'}</span>
+            <div class="bus-id">Bus #${bus.busId}</div>
+            ${departed ? '<div class="departed-tag"><i class="fa-solid fa-flag-checkered"></i> Departed</div>' : ''}
+          </div>
+          <div class="bus-timing">
+            <div class="time-block">
+              <div class="time ${departed ? 'time-past' : ''}">${fmt24to12(bus.departureTime)}</div>
+              <div class="city-label">${bus.routeFrom}</div>
+              <div class="city-sub">Departure</div>
+            </div>
+            <div class="duration-line">
+              <div class="line"></div>
+              <div class="bus-icon-wrap ${departed ? 'departed-icon' : ''}"><i class="fa-solid fa-bus"></i></div>
+              <div class="line"></div>
+            </div>
+            <div class="time-block">
+              <div class="time">${fmt24to12(bus.arrivalTime)}</div>
+              <div class="city-label">${bus.routeTo}</div>
+              <div class="city-sub">Arrival</div>
+            </div>
+          </div>
+          <div class="bus-fare">
+            <div class="fare-amount ${departed ? 'fare-muted' : ''}">₹${fare}</div>
+            <div class="fare-label">per seat</div>
+            ${seats>1 ? `<div class="fare-total">₹${totalFare} total</div>` : ''}
+          </div>
+          <div class="bus-seats">
+            <div class="seats-num ${isLow ? 'low' : ''}">${bus.availableSeats}</div>
+            <div class="seats-label">seats left</div>
+            <div class="seats-total">of ${bus.seats} total</div>
+          </div>
+          <div class="bus-action">
+            ${btnHtml}
+            <button class="btn-details" onclick="toggleDetails('det-${bus.busId}',this)">
+              <i class="fa-solid fa-chevron-down"></i> Details
+            </button>
+          </div>
+        </div>
+        <div class="bus-amenities">${getAmenities(bus.busType)}</div>
+        <div class="bus-details-panel" id="det-${bus.busId}" style="display:none">
+          <div class="details-grid">
+            <div class="detail-box"><div class="detail-box-label"><i class="fa-solid fa-hashtag"></i> Bus ID</div><div class="detail-box-value">#${bus.busId}</div></div>
+            <div class="detail-box"><div class="detail-box-label"><i class="fa-solid fa-user-tie"></i> Driver</div><div class="detail-box-value">${bus.driverName||'N/A'}</div></div>
+            <div class="detail-box"><div class="detail-box-label"><i class="fa-solid fa-bus"></i> Type</div><div class="detail-box-value">${bus.busType||'Standard'}</div></div>
+            <div class="detail-box"><div class="detail-box-label"><i class="fa-solid fa-chair"></i> Total Seats</div><div class="detail-box-value">${bus.seats}</div></div>
+            <div class="detail-box"><div class="detail-box-label"><i class="fa-solid fa-circle-check"></i> Available</div><div class="detail-box-value" style="color:var(--accent)">${bus.availableSeats}</div></div>
+            <div class="detail-box"><div class="detail-box-label"><i class="fa-solid fa-indian-rupee-sign"></i> Per Seat</div><div class="detail-box-value" style="color:var(--accent)">₹${fare}</div></div>
+            <div class="detail-box"><div class="detail-box-label"><i class="fa-solid fa-clock"></i> Departure</div><div class="detail-box-value ${departed ? 'time-past' : ''}">${fmt24to12(bus.departureTime)}</div></div>
+            <div class="detail-box"><div class="detail-box-label"><i class="fa-solid fa-clock"></i> Arrival</div><div class="detail-box-value">${fmt24to12(bus.arrivalTime)}</div></div>
+          </div>
+          <div class="details-policy">
+            ${departed
+              ? '<i class="fa-solid fa-flag-checkered" style="color:#f87171"></i> This bus has already departed today. Please choose a future date.'
+              : '<i class="fa-solid fa-circle-info"></i> Free cancellation up to 2 hours before departure &nbsp;|&nbsp; <i class="fa-solid fa-shield-halved"></i> Secure booking'
+            }
+          </div>
+        </div>
+        <div class="bus-footer">
+          <span><i class="fa-solid fa-user-tie"></i> ${bus.driverName||'N/A'}</span>
+          <span><i class="fa-solid fa-clock"></i> Dep: ${fmt24to12(bus.departureTime)}</span>
+          <span><i class="fa-solid fa-clock"></i> Arr: ${fmt24to12(bus.arrivalTime)}</span>
+          <span class="${isLow && !departed ? 'low-seats' : ''}">
+            <i class="fa-solid fa-${departed ? 'flag-checkered' : bus.availableSeats<=0 ? 'circle-xmark' : 'circle-check'}"></i>
+            ${departed ? 'Departed' : bus.availableSeats<=0 ? 'Fully Booked' : isLow ? 'Filling Fast!' : 'Available'}
+          </span>
+        </div>
+      </div>`; }).join('');
+  }
+
+  function renderEmpty(msg) {
+    document.getElementById('resultsHeader').style.display = 'none';
+    document.getElementById('busContainer').innerHTML = `<div class="empty-state">
+      <i class="fa-solid fa-circle-exclamation" style="color:var(--secondary)"></i>
+      <h3>No Buses Found</h3><p>${msg}</p></div>`;
+  }
+
+  function toggleDetails(id, btn) {
+    const p = document.getElementById(id);
+    const open = p.style.display !== 'none';
+    p.style.display = open ? 'none' : 'block';
+    btn.innerHTML = open ? '<i class="fa-solid fa-chevron-down"></i> Details' : '<i class="fa-solid fa-chevron-up"></i> Hide';
+  }
+
+  function selectBus(busId, busName, from, to, date, seats, numSeats, busType, driverName, depTime, arrTime) {
+    sessionStorage.setItem('selectedBus', JSON.stringify({
+      busId, busName, from, to, date, seats, numSeats, busType, driverName, depTime, arrTime
+    }));
+    window.location.href = 'seat-selection.html';
+  }
+</script>
+</body>
+</html>

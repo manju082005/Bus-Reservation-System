@@ -1,0 +1,410 @@
+/* ============ SEARCH PAGE ============ */
+
+.search-header {
+  padding: 2rem 4rem;
+  background: rgba(255,255,255,0.02);
+  border-bottom: 1px solid rgba(124,58,237,0.12);
+}
+
+.search-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 1.5rem;
+  background: rgba(255,255,255,0.04) !important;
+}
+
+.sb-field { flex: 1; min-width: 130px; }
+
+.sb-field label {
+  display: flex; align-items: center; gap: 0.4rem;
+  font-size: 0.8rem; color: var(--text-muted);
+  margin-bottom: 0.4rem; font-weight: 500;
+}
+
+.sb-swap {
+  width: 38px; height: 38px;
+  background: rgba(124,58,237,0.12);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--primary-lt);
+  cursor: pointer;
+  transition: var(--transition);
+  flex-shrink: 0;
+}
+
+.sb-swap:hover {
+  background: var(--primary);
+  color: var(--white);
+  transform: rotate(180deg);
+}
+
+/* Results */
+.results-section { padding: 2rem 4rem; }
+
+.results-header {
+  display: flex; align-items: center; gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.results-header h2 {
+  font-size: 1.3rem;
+  color: var(--white);
+  font-weight: 700;
+}
+
+.badge {
+  padding: 0.3rem 0.8rem;
+  background: rgba(124,58,237,0.15);
+  border: 1px solid rgba(124,58,237,0.3);
+  border-radius: 25px;
+  color: var(--primary-lt);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.bus-list { display: flex; flex-direction: column; gap: 1.2rem; }
+
+/* Bus card */
+.bus-card { padding: 0; overflow: hidden; }
+
+.bus-main {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  padding: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.bus-info { flex: 0 0 180px; }
+
+.bus-name {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--white);
+  margin-bottom: 0.5rem;
+}
+
+.bus-type-badge {
+  display: inline-block;
+  padding: 0.2rem 0.7rem;
+  background: rgba(16,185,129,0.12);
+  border: 1px solid rgba(16,185,129,0.25);
+  border-radius: 25px;
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.bus-timing {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 240px;
+}
+
+.time-block { text-align: center; }
+
+.time {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--white);
+}
+
+.city-label {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 0.2rem;
+}
+
+.duration-line {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--primary-lt);
+}
+
+.duration-line .line {
+  flex: 1;
+  height: 2px;
+  background: rgba(124,58,237,0.25);
+}
+
+.bus-seats { text-align: center; flex: 0 0 80px; }
+
+.seats-num {
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: var(--accent);
+  line-height: 1;
+}
+
+.seats-num.low { color: var(--danger); }
+
+.seats-label {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-top: 0.2rem;
+}
+
+.bus-action { flex: 0 0 auto; }
+
+.bus-footer {
+  display: flex;
+  gap: 2rem;
+  padding: 0.75rem 1.5rem;
+  background: rgba(0,0,0,0.25);
+  border-top: 1px solid rgba(255,255,255,0.04);
+  color: var(--text-muted);
+  font-size: 0.83rem;
+}
+
+.bus-footer span {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.bus-footer i { color: var(--primary-lt); }
+
+/* Empty state */
+.empty-state {
+  text-align: center;
+  padding: 5rem 2rem;
+  color: var(--text-muted);
+}
+
+.empty-state i {
+  font-size: 4rem;
+  color: rgba(124,58,237,0.25);
+  margin-bottom: 1rem;
+  display: block;
+}
+
+.empty-state h3 {
+  font-size: 1.4rem;
+  color: var(--text);
+  margin-bottom: 0.5rem;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .search-header, .results-section { padding: 1.5rem; }
+  .search-bar { flex-direction: column; }
+  .bus-main { flex-direction: column; align-items: flex-start; }
+  .bus-timing { width: 100%; }
+  .bus-info { flex: none; }
+}
+
+/* ============ ENHANCED BUS CARD DETAILS ============ */
+
+.bus-id {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-top: 0.4rem;
+}
+
+.city-sub {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  margin-top: 0.15rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.bus-icon-wrap {
+  width: 32px; height: 32px;
+  background: rgba(124,58,237,0.15);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--primary-lt);
+  font-size: 0.85rem;
+  flex-shrink: 0;
+}
+
+/* Fare */
+.bus-fare {
+  text-align: center;
+  flex: 0 0 90px;
+}
+
+.fare-amount {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--accent);
+  line-height: 1;
+}
+
+.fare-label {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-top: 0.2rem;
+}
+
+/* Seats */
+.seats-total {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  margin-top: 0.15rem;
+}
+
+/* Details toggle button */
+.btn-details {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+  padding: 0.4rem 0.8rem;
+  background: rgba(124,58,237,0.1);
+  border: 1px solid rgba(124,58,237,0.25);
+  border-radius: 8px;
+  color: var(--primary-lt);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: var(--transition);
+  width: 100%;
+  justify-content: center;
+}
+
+.btn-details:hover {
+  background: rgba(124,58,237,0.2);
+  border-color: rgba(124,58,237,0.4);
+}
+
+/* Amenities bar */
+.bus-amenities {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.75rem 1.5rem;
+  background: rgba(0,0,0,0.15);
+  border-top: 1px solid rgba(255,255,255,0.04);
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+
+.amenity {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  padding: 0.25rem 0.6rem;
+  background: rgba(255,255,255,0.04);
+  border-radius: 20px;
+  border: 1px solid rgba(255,255,255,0.06);
+}
+
+.amenity i { color: var(--primary-lt); font-size: 0.75rem; }
+
+/* Expandable details panel */
+.bus-details-panel {
+  padding: 1.5rem;
+  background: rgba(0,0,0,0.2);
+  border-top: 1px solid rgba(124,58,237,0.1);
+  animation: slideDown 0.25s ease;
+}
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.details-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.detail-box {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(124,58,237,0.15);
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+}
+
+.detail-box-label {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 0.35rem;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.detail-box-label i { color: var(--primary-lt); }
+
+.detail-box-value {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--white);
+}
+
+.details-policy {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  padding: 0.75rem 1rem;
+  background: rgba(16,185,129,0.06);
+  border: 1px solid rgba(16,185,129,0.15);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.details-policy i { color: var(--accent); }
+
+/* Footer low seats warning */
+.low-seats { color: var(--danger) !important; }
+.low-seats i { color: var(--danger); }
+
+/* ── Departed bus styles ── */
+.bus-departed {
+  opacity: 0.7;
+  border-color: rgba(239,68,68,0.2) !important;
+}
+
+.bus-departed .bus-name { color: var(--text-muted) !important; }
+
+.departed-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  margin-top: .4rem;
+  padding: .2rem .65rem;
+  background: rgba(239,68,68,.12);
+  border: 1px solid rgba(239,68,68,.3);
+  border-radius: 20px;
+  color: #f87171;
+  font-size: .72rem;
+  font-weight: 700;
+}
+
+.time-past { color: #f87171 !important; text-decoration: line-through; }
+
+.fare-muted { color: var(--text-muted) !important; }
+
+.departed-icon { opacity: .4; }
+
+.btn-departed {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  padding: .6rem 1.2rem;
+  border-radius: 8px;
+  font-size: .85rem;
+  font-weight: 600;
+  background: rgba(239,68,68,.15);
+  border: 1px solid rgba(239,68,68,.3);
+  color: #f87171;
+  cursor: not-allowed;
+  width: 100%;
+  justify-content: center;
+}

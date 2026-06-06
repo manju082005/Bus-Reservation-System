@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Register — ReadyToRide</title>
+  <link rel="stylesheet" href="css/global.css"/>
+  <link rel="stylesheet" href="css/auth.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+</head>
+<body>
+<div class="auth-page">
+  <div class="auth-left">
+    <div class="auth-brand"><i class="fa-solid fa-bus-simple"></i><span>ReadyToRide</span></div>
+    <h1>Join Us Today!</h1>
+    <p>Create your account and start booking bus tickets instantly. Thousands of routes, best prices.</p>
+    <div class="auth-features">
+      <div class="feature"><i class="fa-solid fa-ticket"></i><span>Easy Ticket Booking</span></div>
+      <div class="feature"><i class="fa-solid fa-map-location-dot"></i><span>500+ Routes</span></div>
+      <div class="feature"><i class="fa-solid fa-star"></i><span>Trusted by Millions</span></div>
+    </div>
+  </div>
+
+  <div class="auth-right">
+    <div class="auth-card">
+      <h2>Create Account</h2>
+      <p class="auth-sub">Fill in your details to get started</p>
+
+      <form id="registerForm" novalidate>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="firstName">First Name <span>*</span></label>
+            <div class="input-icon">
+              <i class="fa-solid fa-user"></i>
+              <input type="text" id="firstName" class="form-control" placeholder="John" required/>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="lastName">Last Name</label>
+            <div class="input-icon">
+              <i class="fa-solid fa-user"></i>
+              <input type="text" id="lastName" class="form-control" placeholder="Doe"/>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email <span>*</span></label>
+          <div class="input-icon">
+            <i class="fa-solid fa-envelope"></i>
+            <input type="email" id="email" class="form-control" placeholder="you@example.com" required/>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="contact">Mobile Number <span>*</span></label>
+          <div class="input-icon">
+            <i class="fa-solid fa-phone"></i>
+            <input type="tel" id="contact" class="form-control" placeholder="9876543210" required/>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password <span>*</span></label>
+          <div class="input-icon">
+            <i class="fa-solid fa-lock"></i>
+            <input type="password" id="password" class="form-control" placeholder="Min 6 characters" required/>
+            <i class="fa-solid fa-eye toggle-pw" id="togglePw"></i>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-full" id="registerBtn">
+          <i class="fa-solid fa-user-plus"></i> Create Account
+        </button>
+      </form>
+
+      <div class="auth-divider"><span>or</span></div>
+      <p class="auth-link">Already have an account? <a href="login.html">Sign In</a></p>
+    </div>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+  if (Session.isLoggedIn()) window.location.href = 'index.html';
+
+  document.getElementById('togglePw').addEventListener('click', () => {
+    const pw = document.getElementById('password');
+    const icon = document.getElementById('togglePw');
+    if (pw.type === 'password') { pw.type = 'text'; icon.classList.replace('fa-eye','fa-eye-slash'); }
+    else { pw.type = 'password'; icon.classList.replace('fa-eye-slash','fa-eye'); }
+  });
+
+  document.getElementById('registerForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const firstName = document.getElementById('firstName').value.trim();
+    const lastName  = document.getElementById('lastName').value.trim();
+    const email     = document.getElementById('email').value.trim();
+    const contact   = document.getElementById('contact').value.trim();
+    const password  = document.getElementById('password').value;
+
+    if (!firstName || !email || !contact || !password) {
+      showToast('Please fill all required fields', 'error'); return;
+    }
+    if (!/^[6-9]\d{9}$/.test(contact)) {
+      showToast('Enter a valid 10-digit Indian mobile number', 'error'); return;
+    }
+    if (password.length < 6) {
+      showToast('Password must be at least 6 characters', 'error'); return;
+    }
+
+    const btn = document.getElementById('registerBtn');
+    btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Creating...';
+
+    try {
+      await Api.register({ firstName, lastName, email, contact, password });
+      showToast('Account created! Please sign in.', 'success');
+      setTimeout(() => window.location.href = 'login.html', 1200);
+    } catch (err) {
+      showToast(err.message, 'error');
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-user-plus"></i> Create Account';
+    }
+  });
+</script>
+</body>
+</html>

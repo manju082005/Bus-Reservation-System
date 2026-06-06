@@ -1,0 +1,206 @@
+
+/* ============================================================
+   Custom Calendar / Date Picker
+   ============================================================ */
+
+.dp-wrapper {
+  position: relative;
+}
+
+/* Trigger input */
+.dp-input {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .65rem 1rem;
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(124,58,237,.3);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: .2s;
+  user-select: none;
+  min-width: 180px;
+}
+
+.dp-input:hover,
+.dp-input.open {
+  border-color: #7c3aed;
+  background: rgba(124,58,237,.1);
+  box-shadow: 0 0 0 3px rgba(124,58,237,.15);
+}
+
+.dp-input i { color: #a78bfa; font-size: .9rem; }
+
+.dp-input .dp-display {
+  flex: 1;
+  font-size: .9rem;
+  font-weight: 600;
+  color: #f0efff;
+}
+
+.dp-input .dp-chevron {
+  color: #6b6b8a;
+  font-size: .75rem;
+  transition: transform .2s;
+}
+
+.dp-input.open .dp-chevron { transform: rotate(180deg); }
+
+/* Calendar popup */
+.dp-calendar {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 500;
+  background: #13131f;
+  border: 1px solid rgba(124,58,237,.25);
+  border-radius: 14px;
+  padding: 1rem;
+  width: 300px;
+  box-shadow: 0 16px 48px rgba(0,0,0,.6);
+  animation: dpSlideIn .2s ease;
+}
+
+@keyframes dpSlideIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Header: prev / month-year / next */
+.dp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: .75rem;
+}
+
+.dp-nav {
+  width: 30px; height: 30px;
+  border-radius: 8px;
+  background: rgba(124,58,237,.12);
+  border: 1px solid rgba(124,58,237,.2);
+  color: #a78bfa;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  font-size: .8rem;
+  transition: .15s;
+}
+
+.dp-nav:hover { background: #7c3aed; color: #fff; }
+.dp-nav:disabled { opacity: .3; cursor: not-allowed; }
+
+.dp-month-year {
+  font-size: .95rem;
+  font-weight: 700;
+  color: #f0efff;
+  cursor: pointer;
+  padding: .2rem .5rem;
+  border-radius: 6px;
+  transition: .15s;
+}
+
+.dp-month-year:hover { background: rgba(124,58,237,.15); }
+
+/* Day-of-week labels */
+.dp-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin-bottom: .4rem;
+}
+
+.dp-weekday {
+  text-align: center;
+  font-size: .68rem;
+  font-weight: 700;
+  color: #6b6b8a;
+  text-transform: uppercase;
+  letter-spacing: .4px;
+  padding: .2rem 0;
+}
+
+/* Day grid */
+.dp-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.dp-day {
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  font-size: .82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: .15s;
+  color: #f0efff;
+  position: relative;
+}
+
+/* Empty cells */
+.dp-day.empty { cursor: default; }
+
+/* Past dates — disabled */
+.dp-day.past {
+  color: #3a3a4a;
+  cursor: not-allowed;
+  text-decoration: line-through;
+}
+
+/* Today */
+.dp-day.today {
+  color: #a78bfa;
+  font-weight: 800;
+}
+
+.dp-day.today::after {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  left: 50%; transform: translateX(-50%);
+  width: 4px; height: 4px;
+  background: #a78bfa;
+  border-radius: 50%;
+}
+
+/* Hover on valid dates */
+.dp-day:not(.past):not(.empty):hover {
+  background: rgba(124,58,237,.2);
+  color: #a78bfa;
+}
+
+/* Selected date */
+.dp-day.selected {
+  background: linear-gradient(135deg, #7c3aed, #5b21b6) !important;
+  color: #fff !important;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(124,58,237,.4);
+}
+
+.dp-day.selected::after { display: none; }
+
+/* Footer: quick picks */
+.dp-footer {
+  display: flex;
+  gap: .4rem;
+  margin-top: .75rem;
+  padding-top: .75rem;
+  border-top: 1px solid rgba(255,255,255,.06);
+  flex-wrap: wrap;
+}
+
+.dp-quick {
+  padding: .25rem .65rem;
+  border-radius: 20px;
+  font-size: .72rem;
+  font-weight: 600;
+  background: rgba(124,58,237,.1);
+  border: 1px solid rgba(124,58,237,.2);
+  color: #a78bfa;
+  cursor: pointer;
+  transition: .15s;
+}
+
+.dp-quick:hover { background: #7c3aed; color: #fff; border-color: #7c3aed; }

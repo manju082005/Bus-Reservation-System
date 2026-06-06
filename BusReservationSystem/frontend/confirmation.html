@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Booking Confirmed — ReadyToRide</title>
+  <link rel="stylesheet" href="css/global.css"/>
+  <link rel="stylesheet" href="css/confirmation.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+</head>
+<body>
+<nav class="navbar">
+  <div class="logo"><a href="index.html"><i class="fa-solid fa-bus-simple"></i> Ready<span>ToRide</span></a></div>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="search.html">Search Buses</a></li>
+    <li><a href="ticket-status.html">My Tickets</a></li>
+    <li><a href="track-bus.html">Track Bus</a></li>
+  </ul>
+  <div class="hamburger" id="hamburger"><span></span><span></span><span></span></div>
+</nav>
+
+<div class="page-wrapper">
+  <div class="confirmation-page">
+
+    <div class="success-icon">
+      <div class="checkmark-circle"><i class="fa-solid fa-check"></i></div>
+    </div>
+    <h1 class="confirm-title">Booking Confirmed!</h1>
+    <p class="confirm-sub">Your ticket has been booked successfully. Have a safe journey!</p>
+
+    <!-- Full Ticket -->
+    <div class="ticket-card" id="ticketCard">
+
+      <div class="ticket-header">
+        <div class="ticket-brand"><i class="fa-solid fa-bus-simple"></i> ReadyToRide</div>
+        <div class="ticket-status"><i class="fa-solid fa-circle-check"></i> Confirmed</div>
+      </div>
+
+      <!-- Route -->
+      <div class="ticket-route">
+        <div class="ticket-city">
+          <div class="city-name" id="tcFrom"></div>
+          <div class="city-label">From</div>
+          <div class="city-time" id="tcDep"></div>
+        </div>
+        <div class="ticket-arrow">
+          <div class="arrow-line"></div>
+          <i class="fa-solid fa-bus"></i>
+          <div class="arrow-line"></div>
+        </div>
+        <div class="ticket-city">
+          <div class="city-name" id="tcTo"></div>
+          <div class="city-label">To</div>
+          <div class="city-time" id="tcArr"></div>
+        </div>
+      </div>
+
+      <!-- Details grid -->
+      <div class="ticket-details">
+        <div class="detail-item">
+          <div class="detail-label"><i class="fa-solid fa-hashtag"></i> Ticket ID</div>
+          <div class="detail-value" id="tcId"></div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label"><i class="fa-solid fa-user"></i> Passenger</div>
+          <div class="detail-value" id="tcPassenger"></div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label"><i class="fa-solid fa-bus"></i> Bus Name</div>
+          <div class="detail-value" id="tcBus"></div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label"><i class="fa-solid fa-tag"></i> Bus Type</div>
+          <div class="detail-value" id="tcBusType"></div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label"><i class="fa-solid fa-chair"></i> Seat No(s)</div>
+          <div class="detail-value" id="tcSeat"></div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label"><i class="fa-solid fa-users"></i> No. of Seats</div>
+          <div class="detail-value" id="tcNumSeats"></div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label"><i class="fa-solid fa-calendar"></i> Travel Date</div>
+          <div class="detail-value" id="tcDate"></div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label"><i class="fa-solid fa-clock-rotate-left"></i> Booked At</div>
+          <div class="detail-value" id="tcTime"></div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label"><i class="fa-solid fa-user-tie"></i> Driver</div>
+          <div class="detail-value" id="tcDriver"></div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label"><i class="fa-solid fa-indian-rupee-sign"></i> Fare/Seat</div>
+          <div class="detail-value" id="tcFarePerSeat"></div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label"><i class="fa-solid fa-receipt"></i> Total Paid</div>
+          <div class="detail-value total-fare" id="tcTotal"></div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label"><i class="fa-solid fa-ticket"></i> Booking Type</div>
+          <div class="detail-value">Online</div>
+        </div>
+      </div>
+
+      <!-- Divider -->
+      <div class="ticket-divider">
+        <div class="notch left"></div>
+        <div class="dashed-line"></div>
+        <div class="notch right"></div>
+      </div>
+
+      <!-- Barcode -->
+      <div class="ticket-barcode">
+        <div class="barcode-lines" id="barcodeLines"></div>
+        <div class="barcode-id" id="tcBarcode"></div>
+      </div>
+
+    </div>
+
+    <!-- Actions -->
+    <div class="confirm-actions">
+      <button class="btn btn-primary" onclick="savePDF()">
+        <i class="fa-solid fa-file-pdf"></i> Save as PDF
+      </button>
+      <button class="btn btn-outline" onclick="window.print()">
+        <i class="fa-solid fa-print"></i> Print
+      </button>
+      <button class="btn btn-outline" onclick="window.location.href='ticket-status.html'">
+        <i class="fa-solid fa-ticket"></i> My Tickets
+      </button>
+      <button class="btn btn-secondary" onclick="window.location.href='index.html'">
+        <i class="fa-solid fa-house"></i> Home
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<footer><p>&copy; 2024 ReadyToRide</p></footer>
+<script src="js/api.js"></script>
+<script>
+  if (!Session.isLoggedIn()) window.location.href = 'login.html';
+  document.getElementById('hamburger').addEventListener('click', () =>
+    document.getElementById('navLinks').classList.toggle('open'));
+
+  const data = JSON.parse(sessionStorage.getItem('bookingConfirmation'));
+  if (!data) { window.location.href = 'index.html'; }
+
+  // Fill ticket
+  document.getElementById('tcFrom').textContent      = data.source;
+  document.getElementById('tcTo').textContent        = data.destination;
+  document.getElementById('tcDep').textContent       = data.departureTime || '';
+  document.getElementById('tcArr').textContent       = data.arrivalTime   || '';
+  document.getElementById('tcId').textContent        = '#RTR-' + String(data.reservationId).padStart(6,'0');
+  document.getElementById('tcPassenger').textContent = data.passengerName || Session.name();
+  document.getElementById('tcBus').textContent       = data.busName || (data.bus?.busName) || 'N/A';
+  document.getElementById('tcBusType').textContent   = data.busType || (data.bus?.busType) || 'N/A';
+  document.getElementById('tcDriver').textContent    = data.driverName || (data.bus?.driverName) || 'N/A';
+  document.getElementById('tcDate').textContent      = data.reservationDate;
+  document.getElementById('tcTime').textContent      = data.reservationTime ? data.reservationTime.substring(0,8) : new Date().toLocaleTimeString();
+  document.getElementById('tcNumSeats').textContent  = (data.numSeats || 1) + ' seat' + (data.numSeats > 1 ? 's' : '');
+  document.getElementById('tcFarePerSeat').textContent = '₹' + (data.farePerSeat || 'N/A');
+  document.getElementById('tcTotal').textContent     = '₹' + (data.totalFare || 'N/A');
+
+  // Seat numbers
+  const seats = data.seatNumbers || [data.seatNumber];
+  document.getElementById('tcSeat').textContent = seats.join(', ');
+
+  // Barcode
+  const code = 'RTR' + data.reservationId + Date.now().toString().slice(-6);
+  document.getElementById('tcBarcode').textContent = code;
+  const bl = document.getElementById('barcodeLines');
+  bl.innerHTML = Array.from({length:24},()=>
+    `<div class="bar" style="height:${15+Math.random()*30}px"></div>`).join('');
+
+  // Save to localStorage
+  localStorage.setItem('rtr_reservationId', data.reservationId);
+
+  // Clear session storage
+  sessionStorage.removeItem('selectedBus');
+  sessionStorage.removeItem('bookingConfirmation');
+
+  function savePDF() {
+    const orig = document.title;
+    document.title = 'Ticket-RTR-' + String(data.reservationId).padStart(6,'0');
+    window.print();
+    document.title = orig;
+  }
+</script>
+</body>
+</html>

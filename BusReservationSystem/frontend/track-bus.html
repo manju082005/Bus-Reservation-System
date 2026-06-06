@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Live Bus Tracking — ReadyToRide</title>
+  <link rel="stylesheet" href="css/global.css"/>
+  <link rel="stylesheet" href="css/track-bus.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- SockJS + STOMP for WebSocket -->
+  <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+</head>
+<body>
+
+<nav class="navbar" id="navbar">
+  <div class="logo"><a href="index.html"><i class="fa-solid fa-bus-simple"></i> Ready<span>ToRide</span></a></div>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="search.html">Search Buses</a></li>
+    <li><a href="ticket-status.html">My Tickets</a></li>
+    <li><a href="track-bus.html" class="active">Track Bus</a></li>
+    <li id="authLink"></li>
+  </ul>
+  <div class="hamburger" id="hamburger"><span></span><span></span><span></span></div>
+</nav>
+
+<div class="page-wrapper">
+<div class="track-page">
+
+  <!-- Header -->
+  <div class="track-header">
+    <h1 class="section-title">
+      <i class="fa-solid fa-location-crosshairs"></i> Live Bus Tracking
+    </h1>
+    <p class="section-subtitle">Real-time GPS tracking with live location names</p>
+  </div>
+
+  <!-- Search bar -->
+  <div class="track-search card">
+    <div class="track-search-row">
+      <div class="ts-field">
+        <label><i class="fa-solid fa-hashtag"></i> Ticket ID or Bus ID</label>
+        <input type="number" id="trackInput" class="form-control"
+               placeholder="Enter your Ticket ID"/>
+      </div>
+      <button class="btn btn-primary" id="trackBtn">
+        <i class="fa-solid fa-location-crosshairs"></i> Track Now
+      </button>
+      <button class="btn btn-outline" id="trackMyTicketBtn">
+        <i class="fa-solid fa-ticket"></i> Track My Ticket
+      </button>
+    </div>
+  </div>
+
+  <!-- Empty state -->
+  <div id="emptyTrack" class="empty-track card">
+    <i class="fa-solid fa-map-location-dot"></i>
+    <h3>Enter a Ticket ID to Track Your Bus</h3>
+    <p>Real-time GPS tracking with live location names, speed, and ETA.</p>
+  </div>
+
+  <!-- Tracking panel -->
+  <div id="trackingPanel" style="display:none">
+
+    <!-- Live location banner -->
+    <div class="live-location-banner" id="liveBanner">
+      <div class="banner-left">
+        <div class="live-pulse-dot"></div>
+        <div class="banner-text">
+          <div class="banner-label">Bus is currently at</div>
+          <div class="banner-location" id="bannerLocation">
+            <i class="fa-solid fa-spinner fa-spin"></i> Fetching location...
+          </div>
+        </div>
+      </div>
+      <div class="banner-right">
+        <div class="banner-stat">
+          <i class="fa-solid fa-gauge-high"></i>
+          <span id="bannerSpeed">— km/h</span>
+        </div>
+        <div class="banner-stat">
+          <i class="fa-solid fa-hourglass-half"></i>
+          <span id="bannerEta">Calculating...</span>
+        </div>
+        <div class="banner-updated" id="bannerUpdated">Updating...</div>
+      </div>
+    </div>
+
+    <!-- Route strip -->
+    <div class="route-strip card">
+      <div class="rs-point start">
+        <div class="rs-dot start-dot"></div>
+        <div class="rs-info">
+          <div class="rs-label">Starting Point</div>
+          <div class="rs-city" id="rsFrom">—</div>
+        </div>
+      </div>
+      <div class="rs-line">
+        <div class="rs-progress-bar">
+          <div class="rs-progress-fill" id="rsProgress" style="width:0%"></div>
+        </div>
+        <div class="rs-bus-icon" id="rsBusIcon" style="left:0%">
+          <i class="fa-solid fa-bus"></i>
+        </div>
+      </div>
+      <div class="rs-point end">
+        <div class="rs-dot end-dot"></div>
+        <div class="rs-info">
+          <div class="rs-label">Destination</div>
+          <div class="rs-city" id="rsTo">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Map + sidebar -->
+    <div class="track-layout">
+
+      <!-- Map -->
+      <div class="map-wrapper card">
+        <div class="map-toolbar">
+          <div class="live-dot"></div>
+          <span id="liveLabel">Live Tracking</span>
+          <span class="map-updated" id="lastUpdated">—</span>
+          <button class="map-btn" id="centerBtn" title="Center on bus">
+            <i class="fa-solid fa-crosshairs"></i>
+          </button>
+          <button class="map-btn" id="pauseBtn" title="Pause">
+            <i class="fa-solid fa-pause"></i>
+          </button>
+        </div>
+        <div id="map"></div>
+      </div>
+
+      <!-- Sidebar -->
+      <div class="journey-sidebar">
+
+        <!-- Current location card -->
+        <div class="location-card card">
+          <h3><i class="fa-solid fa-location-dot"></i> Current Location</h3>
+          <div class="loc-main" id="locMain">
+            <i class="fa-solid fa-spinner fa-spin"></i> Fetching...
+          </div>
+          <div class="loc-sub" id="locSub"></div>
+          <div class="loc-coords" id="locCoords"></div>
+        </div>
+
+        <!-- Journey progress -->
+        <div class="journey-progress card">
+          <h3><i class="fa-solid fa-route"></i> Journey Progress</h3>
+          <div class="progress-bar-wrap">
+            <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
+          </div>
+          <div class="progress-labels">
+            <span id="progressFrom"></span>
+            <span id="progressPct" class="pct-badge">0%</span>
+            <span id="progressTo"></span>
+          </div>
+        </div>
+
+        <!-- Stats grid -->
+        <div class="stats-grid-track">
+          <div class="track-stat-card card">
+            <div class="tsc-icon speed-icon"><i class="fa-solid fa-gauge-high"></i></div>
+            <div class="tsc-label">Speed</div>
+            <div class="tsc-value" id="speedVal">— km/h</div>
+          </div>
+          <div class="track-stat-card card">
+            <div class="tsc-icon eta-icon"><i class="fa-solid fa-hourglass-half"></i></div>
+            <div class="tsc-label">ETA</div>
+            <div class="tsc-value" id="etaVal">—</div>
+          </div>
+          <div class="track-stat-card card">
+            <div class="tsc-icon status-icon"><i class="fa-solid fa-circle-dot"></i></div>
+            <div class="tsc-label">Status</div>
+            <div class="tsc-value" id="statusVal">—</div>
+          </div>
+          <div class="track-stat-card card">
+            <div class="tsc-icon bus-icon-stat"><i class="fa-solid fa-bus"></i></div>
+            <div class="tsc-label">Bus</div>
+            <div class="tsc-value" id="busNameVal">—</div>
+          </div>
+        </div>
+
+        <!-- Stops timeline -->
+        <div class="stops-card card">
+          <h3><i class="fa-solid fa-map-pin"></i> Journey Timeline</h3>
+          <div class="stops-list" id="stopsList"></div>
+        </div>
+
+        <!-- Nearby landmarks -->
+        <div class="landmarks-card card">
+          <h3><i class="fa-solid fa-landmark"></i> Nearby Landmarks</h3>
+          <div id="landmarksList" class="landmarks-list">
+            <p class="no-landmarks">Fetching nearby places...</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<footer><p>&copy; 2024 ReadyToRide</p></footer>
+<script src="js/api.js"></script>
+<script src="js/track-bus.js"></script>
+</body>
+</html>

@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Admin Dashboard — ReadyToRide</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="css/admin-dashboard.css"/>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+  <div class="sb-brand">
+    <i class="fa-solid fa-bus-simple"></i>
+    <div>
+      <div class="sb-title">ReadyToRide</div>
+      <div class="sb-sub">Admin Panel</div>
+    </div>
+  </div>
+
+  <nav class="sb-nav">
+    <a class="sb-link active" data-sec="dashboard">
+      <i class="fa-solid fa-gauge-high"></i><span>Dashboard</span>
+    </a>
+    <a class="sb-link" data-sec="buses">
+      <i class="fa-solid fa-bus"></i><span>Buses</span>
+    </a>
+    <a class="sb-link" data-sec="bookings">
+      <i class="fa-solid fa-ticket"></i><span>Bookings</span>
+    </a>
+    <a class="sb-link" data-sec="seats">
+      <i class="fa-solid fa-chair"></i><span>Seat Management</span>
+    </a>
+  </nav>
+
+  <div class="sb-bottom">
+    <a href="index.html" class="sb-link">
+      <i class="fa-solid fa-house"></i><span>User Site</span>
+    </a>
+    <button class="sb-logout" id="logoutBtn">
+      <i class="fa-solid fa-right-from-bracket"></i><span>Logout</span>
+    </button>
+  </div>
+</aside>
+
+<!-- Main -->
+<div class="main" id="main">
+
+  <!-- Topbar -->
+  <header class="topbar">
+    <button class="hamburger" id="hamburger">
+      <i class="fa-solid fa-bars"></i>
+    </button>
+    <div class="topbar-title" id="topbarTitle">Dashboard</div>
+    <div class="topbar-right">
+      <div class="tb-clock" id="tbClock"></div>
+      <div class="tb-refresh" onclick="refreshCurrent()" title="Refresh">
+        <i class="fa-solid fa-rotate"></i>
+      </div>
+      <div class="admin-chip">
+        <div class="admin-avatar"><i class="fa-solid fa-user-shield"></i></div>
+        <span id="adminName">Admin</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ═══ DASHBOARD SECTION ═══ -->
+  <section class="sec active" id="sec-dashboard">
+
+    <div class="sec-head">
+      <h2>Overview</h2>
+      <span class="sec-sub" id="lastRefresh">Loading...</span>
+    </div>
+
+    <!-- Stat cards -->
+    <div class="stat-grid">
+      <div class="stat-card c-blue">
+        <div class="sc-left">
+          <div class="sc-val" id="sBuses">—</div>
+          <div class="sc-lbl">Total Buses</div>
+          <div class="sc-trend" id="sBusesTrend"></div>
+        </div>
+        <div class="sc-icon"><i class="fa-solid fa-bus"></i></div>
+      </div>
+      <div class="stat-card c-green">
+        <div class="sc-left">
+          <div class="sc-val" id="sBookings">—</div>
+          <div class="sc-lbl">Total Bookings</div>
+          <div class="sc-trend" id="sBookingsTrend"></div>
+        </div>
+        <div class="sc-icon"><i class="fa-solid fa-ticket"></i></div>
+      </div>
+      <div class="stat-card c-purple">
+        <div class="sc-left">
+          <div class="sc-val" id="sUsers">—</div>
+          <div class="sc-lbl">Registered Users</div>
+        </div>
+        <div class="sc-icon"><i class="fa-solid fa-users"></i></div>
+      </div>
+      <div class="stat-card c-orange">
+        <div class="sc-left">
+          <div class="sc-val" id="sRevenue">—</div>
+          <div class="sc-lbl">Total Revenue</div>
+        </div>
+        <div class="sc-icon"><i class="fa-solid fa-indian-rupee-sign"></i></div>
+      </div>
+      <div class="stat-card c-teal">
+        <div class="sc-left">
+          <div class="sc-val" id="sAvail">—</div>
+          <div class="sc-lbl">Available Seats</div>
+        </div>
+        <div class="sc-icon"><i class="fa-solid fa-circle-check"></i></div>
+      </div>
+      <div class="stat-card c-red">
+        <div class="sc-left">
+          <div class="sc-val" id="sBooked">—</div>
+          <div class="sc-lbl">Booked Seats</div>
+        </div>
+        <div class="sc-icon"><i class="fa-solid fa-circle-xmark"></i></div>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="chart-row">
+      <div class="card chart-card">
+        <div class="card-head">
+          <h3><i class="fa-solid fa-chart-bar"></i> Booking Trends</h3>
+          <span class="badge-live">Live</span>
+        </div>
+        <canvas id="bookingChart" height="110"></canvas>
+      </div>
+      <div class="card chart-card">
+        <div class="card-head">
+          <h3><i class="fa-solid fa-chart-pie"></i> Seat Availability</h3>
+        </div>
+        <canvas id="seatChart" height="220"></canvas>
+      </div>
+    </div>
+
+    <!-- Recent bookings -->
+    <div class="card">
+      <div class="card-head">
+        <h3><i class="fa-solid fa-clock-rotate-left"></i> Recent Bookings</h3>
+        <button class="btn btn-sm btn-outline" onclick="showSection('bookings')">
+          View All <i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th><th>Passenger</th><th>Bus</th>
+              <th>Route</th><th>Date</th><th>Amount</th><th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="recentBody">
+            <tr><td colspan="7" class="loading-row">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ═══ BUSES SECTION ═══ -->
+  <section class="sec" id="sec-buses">
+    <div class="sec-head">
+      <h2>Manage Buses</h2>
+      <button class="btn btn-primary" onclick="openBusModal()">
+        <i class="fa-solid fa-plus"></i> Add Bus
+      </button>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div class="search-box">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" id="busSearch" placeholder="Search buses..." oninput="filterTable('busBody',this.value)"/>
+        </div>
+        <span id="busCount" class="count-badge"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th><th>Bus Name</th><th>Type</th><th>Route</th>
+              <th>Departure</th><th>Arrival</th><th>Seats</th><th>Price</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="busBody">
+            <tr><td colspan="9" class="loading-row">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ BOOKINGS SECTION ═══ -->
+  <section class="sec" id="sec-bookings">
+    <div class="sec-head">
+      <h2>All Bookings</h2>
+      <div class="head-filters">
+        <select id="statusFilter" class="form-control sm" onchange="filterBookings()">
+          <option value="">All Status</option>
+          <option value="Confirmed">Confirmed</option>
+          <option value="Cancelled">Cancelled</option>
+        </select>
+        <div class="search-box">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" id="bookingSearch" placeholder="Search..." oninput="filterBookings()"/>
+        </div>
+        <span id="bookingCount" class="count-badge"></span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#ID</th><th>Passenger</th><th>Bus</th><th>From → To</th>
+              <th>Seats</th><th>Date</th><th>Amount</th><th>Status</th><th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="bookingBody">
+            <tr><td colspan="8" class="loading-row">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ SEATS SECTION ═══ -->
+  <section class="sec" id="sec-seats">
+    <div class="sec-head">
+      <h2>Seat Management</h2>
+      <select id="seatBusSelect" class="form-control" onchange="loadSeats()">
+        <option value="">— Select a Bus —</option>
+      </select>
+    </div>
+
+    <div id="seatContent" style="display:none">
+      <div class="seat-info-bar" id="seatInfoBar"></div>
+      <div class="seat-legend">
+        <span class="sl av"><i class="fa-solid fa-couch"></i> Available (click to block)</span>
+        <span class="sl bk"><i class="fa-solid fa-couch"></i> Booked by User</span>
+        <span class="sl bl"><i class="fa-solid fa-ban"></i> Blocked by Admin</span>
+      </div>
+      <div class="card">
+        <div class="seat-bus-front">
+          <div class="driver-box"><i class="fa-solid fa-steering-wheel"></i> Driver</div>
+          <div class="door-box"><i class="fa-solid fa-door-open"></i> Door</div>
+        </div>
+        <div class="seat-col-labels" id="seatColLabels"></div>
+        <div class="seat-grid" id="seatGrid"></div>
+      </div>
+    </div>
+    <div id="seatEmpty" class="empty-state">
+      <i class="fa-solid fa-chair"></i>
+      <p>Select a bus to view its seat map</p>
+    </div>
+  </section>
+
+</div><!-- /main -->
+
+<!-- ═══ BUS MODAL ═══ -->
+<div class="modal-overlay" id="busModal" style="display:none" onclick="closeBusModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-head">
+      <h3 id="modalTitle"><i class="fa-solid fa-bus"></i> Add New Bus</h3>
+      <button class="modal-close" onclick="closeBusModal()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editBusId"/>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Bus Name *</label>
+          <input type="text" id="fBusName" class="form-control" placeholder="e.g. TNSTC Ultra Deluxe"/>
+        </div>
+        <div class="form-group">
+          <label>Bus Type *</label>
+          <select id="fBusType" class="form-control">
+            <option value="AC Sleeper">AC Sleeper</option>
+            <option value="AC Seater">AC Seater</option>
+            <option value="Non-AC Seater">Non-AC Seater</option>
+            <option value="Non-AC Sleeper">Non-AC Sleeper</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Driver Name</label>
+          <input type="text" id="fDriver" class="form-control" placeholder="Driver name"/>
+        </div>
+        <div class="form-group">
+          <label>Price per Seat (₹) *</label>
+          <input type="number" id="fPrice" class="form-control" placeholder="e.g. 550"/>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>From *</label>
+          <input type="text" id="fFrom" class="form-control" placeholder="e.g. Chennai"/>
+        </div>
+        <div class="form-group">
+          <label>To *</label>
+          <input type="text" id="fTo" class="form-control" placeholder="e.g. Coimbatore"/>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Departure Time *</label>
+          <input type="text" id="fDep" class="form-control" placeholder="e.g. 22:00"/>
+        </div>
+        <div class="form-group">
+          <label>Arrival Time *</label>
+          <input type="text" id="fArr" class="form-control" placeholder="e.g. 06:00"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Total Seats *</label>
+        <input type="number" id="fSeats" class="form-control" placeholder="e.g. 40" min="1" max="60"/>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeBusModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveBus()">
+        <i class="fa-solid fa-floppy-disk"></i> Save Bus
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete confirm -->
+<div class="modal-overlay" id="deleteModal" style="display:none">
+  <div class="modal modal-sm">
+    <div class="modal-head danger-head">
+      <h3><i class="fa-solid fa-triangle-exclamation"></i> Confirm Delete</h3>
+    </div>
+    <div class="modal-body" style="text-align:center;padding:2rem">
+      <p>Are you sure you want to delete <strong id="deleteBusName"></strong>?</p>
+      <p style="color:#f87171;font-size:.85rem;margin-top:.5rem">This action cannot be undone.</p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeDeleteModal()">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmDelete()">
+        <i class="fa-solid fa-trash"></i> Delete
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Cancel ticket confirm modal -->
+<div class="modal-overlay" id="cancelModal" style="display:none" onclick="closeCancelModal()">
+  <div class="modal modal-sm" onclick="event.stopPropagation()">
+    <div class="modal-head danger-head">
+      <h3><i class="fa-solid fa-triangle-exclamation"></i> Cancel Ticket</h3>
+      <button class="modal-close" onclick="closeCancelModal()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body" style="text-align:center;padding:1.8rem 1.5rem">
+      <div style="font-size:2.5rem;margin-bottom:1rem">🎟️</div>
+      <p style="font-size:1rem;color:#f1f0ff;margin-bottom:.5rem">
+        Cancel ticket <strong id="cancelTicketId" style="color:#f87171"></strong>?
+      </p>
+      <p style="font-size:.85rem;color:#8b8ba7;margin-bottom:1rem">
+        This will free the seat and mark the booking as <strong style="color:#f87171">Cancelled</strong>.
+        This action cannot be undone.
+      </p>
+      <div style="display:flex;gap:.75rem;padding:.5rem 0;background:rgba(239,68,68,.06);border:1px solid rgba(239,68,68,.15);border-radius:10px;justify-content:center;font-size:.82rem;color:#f87171">
+        <span><i class="fa-solid fa-chair"></i> Seat will be freed</span>
+        <span>·</span>
+        <span><i class="fa-solid fa-ticket"></i> Status → Cancelled</span>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeCancelModal()">
+        <i class="fa-solid fa-arrow-left"></i> Keep Ticket
+      </button>
+      <button class="btn btn-danger" id="confirmCancelBtn" onclick="confirmCancelTicket()">
+        <i class="fa-solid fa-xmark"></i> Yes, Cancel Ticket
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<script src="js/api.js"></script>
+<script src="js/admin-dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,373 @@
+/* ============================================================
+   SEAT SELECTION PAGE
+   ============================================================ */
+
+.seat-page { padding: 2rem 4rem; }
+
+/* ── Bus Summary Bar ── */
+.bus-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 2rem;
+  padding: 1.2rem 1.5rem;
+  background: rgba(124,58,237,0.08) !important;
+  border-color: rgba(124,58,237,0.25) !important;
+}
+
+.summary-route {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: var(--white);
+}
+
+.sum-city { font-size: 1.4rem; }
+
+.summary-meta {
+  display: flex;
+  gap: 1.2rem;
+  flex-wrap: wrap;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+
+.summary-meta span { display: flex; align-items: center; gap: 0.4rem; }
+.summary-meta i { color: var(--primary-lt); }
+
+.summary-stats {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.stat-pill {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.9rem;
+  border-radius: 20px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.available-pill { background: rgba(16,185,129,0.12); color: #34d399; border: 1px solid rgba(16,185,129,0.25); }
+.booked-pill    { background: rgba(239,68,68,0.12);  color: #f87171; border: 1px solid rgba(239,68,68,0.25); }
+.selected-pill  { background: rgba(234,179,8,0.12);  color: #fbbf24; border: 1px solid rgba(234,179,8,0.25); }
+
+/* ── Layout ── */
+.seat-layout-wrapper {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 2rem;
+  align-items: start;
+}
+
+/* ── Seat Panel ── */
+.seat-panel { padding: 1.5rem; }
+
+/* Legend */
+.seat-legend {
+  display: flex;
+  gap: 1.5rem;
+  margin-bottom: 1.2rem;
+  flex-wrap: wrap;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.legend-box {
+  width: 28px; height: 28px;
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.legend-box.available { background: rgba(16,185,129,0.15); border: 2px solid #34d399; }
+.legend-box.booked    { background: rgba(239,68,68,0.15);  border: 2px solid #f87171; }
+.legend-box.selected  { background: rgba(234,179,8,0.25);  border: 2px solid #fbbf24; }
+
+/* Instruction */
+.seat-instruction {
+  text-align: center;
+  padding: 0.5rem 1rem;
+  background: rgba(124,58,237,0.1);
+  border: 1px solid rgba(124,58,237,0.2);
+  border-radius: 8px;
+  color: var(--primary-lt);
+  font-size: 0.88rem;
+  font-weight: 500;
+  margin-bottom: 1.5rem;
+}
+
+/* Loading */
+.seat-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 3rem;
+  color: var(--text-muted);
+}
+
+/* ── Bus Body ── */
+.bus-body {
+  background: rgba(0,0,0,0.2);
+  border-radius: 16px;
+  border: 2px solid rgba(124,58,237,0.2);
+  padding: 1.5rem;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Bus front curve */
+.bus-body::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--primary), var(--secondary));
+  border-radius: 16px 16px 0 0;
+}
+
+/* Driver row */
+.bus-driver-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  background: rgba(124,58,237,0.1);
+  border-radius: 10px;
+  border: 1px dashed rgba(124,58,237,0.3);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.driver-icon {
+  width: 36px; height: 36px;
+  background: rgba(124,58,237,0.2);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--primary-lt);
+  font-size: 1rem;
+}
+
+.bus-door {
+  margin-left: auto;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  display: flex; align-items: center; gap: 0.3rem;
+}
+
+/* Seat rows */
+.seat-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+
+.header-row { margin-bottom: 0.3rem; }
+
+.row-label {
+  width: 24px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.col-header {
+  width: 52px;
+  text-align: center;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.aisle {
+  width: 28px;
+  flex-shrink: 0;
+}
+
+/* ── Individual Seat ── */
+.seat {
+  width: 52px; height: 52px;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  transition: all 0.2s ease;
+  border: 2px solid transparent;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.seat-icon { font-size: 1rem; line-height: 1; }
+.seat-num  { font-size: 0.62rem; font-weight: 700; line-height: 1; }
+
+/* Available — Green */
+.seat.available {
+  background: rgba(16,185,129,0.12);
+  border-color: #34d399;
+  color: #34d399;
+  cursor: pointer;
+}
+
+.seat.available:hover {
+  background: rgba(16,185,129,0.3);
+  transform: scale(1.1) translateY(-2px);
+  box-shadow: 0 6px 16px rgba(16,185,129,0.35);
+}
+
+/* Booked — Red */
+.seat.booked {
+  background: rgba(239,68,68,0.1);
+  border-color: rgba(239,68,68,0.3);
+  color: rgba(239,68,68,0.4);
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+/* Selected — Yellow */
+.seat.selected {
+  background: rgba(234,179,8,0.2);
+  border-color: #fbbf24;
+  color: #fbbf24;
+  cursor: pointer;
+  transform: scale(1.08);
+  box-shadow: 0 4px 16px rgba(234,179,8,0.4);
+}
+
+/* Shake animation for max seats */
+@keyframes shake {
+  0%,100% { transform: translateX(0); }
+  20%,60% { transform: translateX(-4px); }
+  40%,80% { transform: translateX(4px); }
+}
+.seat.shake { animation: shake 0.4s ease; }
+
+/* Pulse for confirm button */
+@keyframes pulse {
+  0%,100% { box-shadow: 0 0 0 0 rgba(124,58,237,0.4); }
+  50%      { box-shadow: 0 0 0 8px rgba(124,58,237,0); }
+}
+.btn.pulse { animation: pulse 1.5s infinite; }
+
+/* ── Booking Panel ── */
+.booking-panel h3 {
+  font-size: 1.05rem;
+  color: var(--white);
+  margin-bottom: 1.2rem;
+  display: flex; align-items: center; gap: 0.5rem;
+  font-weight: 600;
+}
+.booking-panel h3 i { color: var(--primary-lt); }
+
+/* Selected seats display */
+.selected-seats-display { margin-bottom: 1.2rem; }
+
+.ssl-label {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 0.5rem;
+}
+
+.ssl-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.seat-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.7rem;
+  background: rgba(234,179,8,0.15);
+  border: 1px solid rgba(234,179,8,0.35);
+  border-radius: 20px;
+  color: #fbbf24;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+/* Price breakdown */
+.price-breakdown {
+  background: rgba(0,0,0,0.25);
+  border-radius: 10px;
+  padding: 1rem;
+  margin: 1.2rem 0;
+  border: 1px solid rgba(255,255,255,0.05);
+}
+
+.price-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.4rem 0;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+
+.price-row:last-child { border-bottom: none; }
+
+.price-row.total {
+  color: var(--white);
+  font-weight: 700;
+  font-size: 1rem;
+  padding-top: 0.75rem;
+  margin-top: 0.25rem;
+  border-top: 1px solid rgba(124,58,237,0.2);
+}
+
+.secure-note {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  margin-top: 1rem;
+  display: flex; align-items: center; justify-content: center; gap: 0.4rem;
+}
+.secure-note i { color: #34d399; }
+
+.w-full { width: 100%; }
+
+/* ── Responsive ── */
+@media (max-width: 1100px) {
+  .seat-layout-wrapper { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 768px) {
+  .seat-page { padding: 1.5rem 1rem; }
+  .bus-summary { flex-direction: column; align-items: flex-start; }
+  .seat { width: 44px; height: 44px; }
+  .col-header { width: 44px; }
+}
+
+@media (max-width: 480px) {
+  .seat { width: 38px; height: 38px; font-size: 0.6rem; }
+  .seat-icon { font-size: 0.85rem; }
+  .col-header { width: 38px; }
+}
+
+/* ── Bus timing row ── */
+.timing-item { display:flex; flex-direction:column; gap:.2rem; }
+.timing-label { font-size:.7rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px; display:flex; align-items:center; gap:.3rem; }
+.timing-value { font-size:1.1rem; font-weight:800; color:var(--white); }
+.timing-arrow { color:var(--text-muted); }

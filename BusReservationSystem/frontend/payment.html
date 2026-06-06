@@ -1,0 +1,469 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Payment — ReadyToRide</title>
+<link rel="stylesheet" href="css/global.css"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<style>
+.pay-page{max-width:900px;margin:0 auto;padding:2rem 1.5rem;display:grid;grid-template-columns:1fr 380px;gap:1.5rem;align-items:start}
+.pay-title{font-size:1.4rem;font-weight:800;color:#fff;margin-bottom:1.5rem;display:flex;align-items:center;gap:.6rem}
+.pay-title i{color:#a78bfa}
+
+/* Order summary */
+.order-card{background:rgba(255,255,255,.04);border:1px solid rgba(124,58,237,.2);border-radius:14px;overflow:hidden}
+.oc-header{background:linear-gradient(135deg,rgba(124,58,237,.2),rgba(124,58,237,.05));padding:1rem 1.2rem;border-bottom:1px solid rgba(124,58,237,.15)}
+.oc-header h3{font-size:.95rem;font-weight:700;color:#fff;display:flex;align-items:center;gap:.5rem}
+.oc-header h3 i{color:#a78bfa}
+.oc-route{display:flex;align-items:center;gap:.75rem;padding:1.2rem;font-size:1.1rem;font-weight:800;color:#fff}
+.oc-route i{color:#a78bfa}
+.oc-details{padding:0 1.2rem 1.2rem;display:flex;flex-direction:column;gap:.5rem}
+.oc-row{display:flex;justify-content:space-between;font-size:.85rem;padding:.35rem 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.oc-row:last-child{border-bottom:none}
+.oc-row .lbl{color:#8b8ba7}
+.oc-row .val{color:#f0efff;font-weight:600}
+.oc-total{display:flex;justify-content:space-between;padding:1rem 1.2rem;background:rgba(124,58,237,.1);border-top:1px solid rgba(124,58,237,.2);font-weight:800;font-size:1.1rem;color:#fff}
+.oc-total .amt{color:#34d399;font-size:1.3rem}
+
+/* Payment methods */
+.method-tabs{display:flex;gap:.5rem;margin-bottom:1.2rem}
+.method-tab{flex:1;padding:.65rem .5rem;border-radius:10px;border:2px solid rgba(124,58,237,.2);background:rgba(255,255,255,.04);color:#8b8ba7;font-size:.82rem;font-weight:600;cursor:pointer;transition:.2s;text-align:center;display:flex;flex-direction:column;align-items:center;gap:.3rem}
+.method-tab i{font-size:1.2rem}
+.method-tab:hover{border-color:rgba(124,58,237,.4);color:#a78bfa}
+.method-tab.active{border-color:#7c3aed;background:rgba(124,58,237,.15);color:#a78bfa}
+
+/* Form fields */
+.pay-form{background:rgba(255,255,255,.04);border:1px solid rgba(124,58,237,.2);border-radius:14px;padding:1.5rem}
+.fg{margin-bottom:1rem}
+.fg label{display:block;font-size:.78rem;color:#8b8ba7;margin-bottom:.35rem;font-weight:500}
+.fg input,.fg select{width:100%;padding:.65rem .9rem;background:rgba(255,255,255,.06);border:1px solid rgba(124,58,237,.25);border-radius:8px;color:#f0efff;font-size:.9rem;transition:.2s}
+.fg input:focus,.fg select:focus{outline:none;border-color:#7c3aed;box-shadow:0 0 0 3px rgba(124,58,237,.15)}
+.fg input::placeholder{color:#6b6b8a}
+.fg select option{background:#1a1a2e}
+.fg-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.card-icons{display:flex;gap:.4rem;margin-top:.4rem}
+.card-icon{padding:.2rem .5rem;border-radius:4px;font-size:.7rem;font-weight:700;background:rgba(255,255,255,.08);color:#8b8ba7}
+
+/* Pay button */
+.pay-btn{width:100%;padding:.9rem;border:none;border-radius:12px;font-size:1rem;font-weight:700;cursor:pointer;background:linear-gradient(135deg,#7c3aed,#5b21b6);color:#fff;display:flex;align-items:center;justify-content:center;gap:.5rem;transition:.2s;margin-top:1rem}
+.pay-btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(124,58,237,.5)}
+.pay-btn:disabled{opacity:.6;cursor:not-allowed;transform:none!important}
+
+/* Security note */
+.secure-row{display:flex;align-items:center;justify-content:center;gap:.5rem;margin-top:.75rem;font-size:.75rem;color:#6b6b8a}
+.secure-row i{color:#34d399}
+
+/* Processing overlay */
+.processing-overlay{position:fixed;inset:0;background:rgba(10,10,18,.9);z-index:999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:1.5rem}
+.processing-overlay.show{display:flex}
+.proc-spinner{width:64px;height:64px;border:5px solid rgba(124,58,237,.2);border-top-color:#7c3aed;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.proc-text{color:#f0efff;font-size:1.1rem;font-weight:600}
+.proc-sub{color:#8b8ba7;font-size:.85rem}
+
+/* Result modal */
+.result-modal{position:fixed;inset:0;background:rgba(10,10,18,.85);z-index:1000;display:none;align-items:center;justify-content:center;padding:1rem}
+.result-modal.show{display:flex}
+.result-card{background:#13131f;border-radius:20px;padding:2.5rem 2rem;text-align:center;max-width:420px;width:100%;box-shadow:0 24px 64px rgba(0,0,0,.6);animation:popIn .3s ease}
+@keyframes popIn{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
+.result-icon{font-size:4rem;margin-bottom:1rem}
+.result-title{font-size:1.4rem;font-weight:800;margin-bottom:.5rem}
+.result-msg{color:#8b8ba7;font-size:.9rem;margin-bottom:1.5rem;line-height:1.6}
+.result-detail{background:rgba(255,255,255,.04);border-radius:10px;padding:1rem;margin-bottom:1.5rem;text-align:left}
+.rd-row{display:flex;justify-content:space-between;font-size:.82rem;padding:.3rem 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.rd-row:last-child{border-bottom:none}
+.rd-row .k{color:#8b8ba7}.rd-row .v{color:#f0efff;font-weight:600}
+.result-actions{display:flex;gap:.75rem;justify-content:center;flex-wrap:wrap}
+.btn-r{padding:.65rem 1.2rem;border-radius:9px;font-size:.85rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:.4rem;transition:.2s;border:none}
+.btn-success{background:linear-gradient(135deg,#10b981,#059669);color:#fff}
+.btn-outline-r{background:transparent;border:2px solid #7c3aed;color:#a78bfa}
+.btn-outline-r:hover{background:#7c3aed;color:#fff}
+.btn-retry{background:linear-gradient(135deg,#7c3aed,#5b21b6);color:#fff}
+
+@media(max-width:768px){.pay-page{grid-template-columns:1fr}.fg-row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="logo"><a href="index.html"><i class="fa-solid fa-bus-simple"></i> Ready<span>ToRide</span></a></div>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="search.html">Search Buses</a></li>
+  </ul>
+  <div class="hamburger" id="hamburger"><span></span><span></span><span></span></div>
+</nav>
+
+<div class="page-wrapper">
+<div class="pay-page">
+
+  <!-- Left: payment form -->
+  <div>
+    <h2 class="pay-title"><i class="fa-solid fa-credit-card"></i> Secure Payment</h2>
+
+    <!-- Method tabs -->
+    <div class="method-tabs">
+      <div class="method-tab active" data-method="UPI" onclick="selectMethod('UPI',this)">
+        <i class="fa-solid fa-mobile-screen-button"></i> UPI
+      </div>
+      <div class="method-tab" data-method="CARD" onclick="selectMethod('CARD',this)">
+        <i class="fa-solid fa-credit-card"></i> Card
+      </div>
+      <div class="method-tab" data-method="NETBANKING" onclick="selectMethod('NETBANKING',this)">
+        <i class="fa-solid fa-building-columns"></i> Net Banking
+      </div>
+    </div>
+
+    <!-- UPI form -->
+    <div class="pay-form" id="form-UPI">
+      <div class="fg">
+        <label>UPI ID <span style="color:#f43f5e">*</span></label>
+        <input type="text" id="upiId" placeholder="yourname@upi" autocomplete="off"/>
+        <div style="font-size:.72rem;color:#8b8ba7;margin-top:.3rem">
+          e.g. 9876543210@paytm · name@gpay · name@ybl
+        </div>
+      </div>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem">
+        <span style="font-size:.72rem;color:#8b8ba7">Supported:</span>
+        <span style="font-size:.72rem;color:#a78bfa">GPay</span>
+        <span style="font-size:.72rem;color:#a78bfa">PhonePe</span>
+        <span style="font-size:.72rem;color:#a78bfa">Paytm</span>
+        <span style="font-size:.72rem;color:#a78bfa">BHIM</span>
+      </div>
+    </div>
+
+    <!-- Card form -->
+    <div class="pay-form" id="form-CARD" style="display:none">
+      <div class="fg">
+        <label>Card Number <span style="color:#f43f5e">*</span></label>
+        <input type="text" id="cardNumber" placeholder="1234 5678 9012 3456" maxlength="19" oninput="formatCard(this)"/>
+        <div class="card-icons">
+          <span class="card-icon">VISA</span>
+          <span class="card-icon">MC</span>
+          <span class="card-icon">AMEX</span>
+          <span class="card-icon">RuPay</span>
+        </div>
+      </div>
+      <div class="fg">
+        <label>Cardholder Name <span style="color:#f43f5e">*</span></label>
+        <input type="text" id="cardName" placeholder="Name on card"/>
+      </div>
+      <div class="fg-row">
+        <div class="fg">
+          <label>Expiry <span style="color:#f43f5e">*</span></label>
+          <input type="text" id="cardExpiry" placeholder="MM/YY" maxlength="5" oninput="formatExpiry(this)"/>
+        </div>
+        <div class="fg">
+          <label>CVV <span style="color:#f43f5e">*</span></label>
+          <input type="password" id="cardCvv" placeholder="•••" maxlength="4"/>
+        </div>
+      </div>
+    </div>
+
+    <!-- Net Banking form -->
+    <div class="pay-form" id="form-NETBANKING" style="display:none">
+      <div class="fg">
+        <label>Select Bank <span style="color:#f43f5e">*</span></label>
+        <select id="bankName">
+          <option value="">— Choose your bank —</option>
+          <option>State Bank of India</option>
+          <option>HDFC Bank</option>
+          <option>ICICI Bank</option>
+          <option>Axis Bank</option>
+          <option>Kotak Mahindra Bank</option>
+          <option>Punjab National Bank</option>
+          <option>Bank of Baroda</option>
+          <option>Canara Bank</option>
+          <option>Union Bank of India</option>
+          <option>Yes Bank</option>
+        </select>
+      </div>
+      <div style="font-size:.78rem;color:#8b8ba7;padding:.5rem;background:rgba(245,158,11,.06);border:1px solid rgba(245,158,11,.15);border-radius:8px">
+        <i class="fa-solid fa-circle-info" style="color:#f59e0b"></i>
+        You will be redirected to your bank's secure portal to complete payment.
+      </div>
+    </div>
+
+    <button class="pay-btn" id="payBtn" onclick="processPayment()">
+      <i class="fa-solid fa-lock"></i>
+      <span id="payBtnText">Pay ₹0</span>
+    </button>
+
+    <div class="secure-row">
+      <i class="fa-solid fa-shield-halved"></i>
+      256-bit SSL encrypted · PCI DSS compliant · Secure payment
+    </div>
+  </div>
+
+  <!-- Right: order summary -->
+  <div>
+    <div class="order-card">
+      <div class="oc-header">
+        <h3><i class="fa-solid fa-receipt"></i> Booking Summary</h3>
+      </div>
+      <div class="oc-route">
+        <span id="ocFrom">—</span>
+        <i class="fa-solid fa-arrow-right"></i>
+        <span id="ocTo">—</span>
+      </div>
+      <div class="oc-details">
+        <div class="oc-row"><span class="lbl">Bus</span><span class="val" id="ocBus">—</span></div>
+        <div class="oc-row"><span class="lbl">Date</span><span class="val" id="ocDate">—</span></div>
+        <div class="oc-row"><span class="lbl">Departure</span><span class="val" id="ocDep">—</span></div>
+        <div class="oc-row"><span class="lbl">Seats</span><span class="val" id="ocSeats">—</span></div>
+        <div class="oc-row"><span class="lbl">Passenger</span><span class="val" id="ocPassenger">—</span></div>
+        <div class="oc-row"><span class="lbl">Base Fare</span><span class="val" id="ocBase">—</span></div>
+        <div class="oc-row"><span class="lbl">Service Fee</span><span class="val" id="ocFee">—</span></div>
+      </div>
+      <div class="oc-total">
+        <span>Total Amount</span>
+        <span class="amt" id="ocTotal">₹0</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- Processing overlay -->
+<div class="processing-overlay" id="processingOverlay">
+  <div class="proc-spinner"></div>
+  <div class="proc-text" id="procText">Processing Payment...</div>
+  <div class="proc-sub" id="procSub">Please do not close this window</div>
+</div>
+
+<!-- Result modal -->
+<div class="result-modal" id="resultModal">
+  <div class="result-card">
+    <div class="result-icon" id="resultIcon"></div>
+    <div class="result-title" id="resultTitle"></div>
+    <div class="result-msg" id="resultMsg"></div>
+    <div class="result-detail" id="resultDetail"></div>
+    <div class="result-actions" id="resultActions"></div>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+if (!Session.isLoggedIn()) { window.location.href = 'login.html'; }
+
+document.getElementById('hamburger').addEventListener('click', () =>
+  document.getElementById('navLinks').classList.toggle('open'));
+
+// ── Load payment data ─────────────────────────────────────────
+let pd;
+try { pd = JSON.parse(sessionStorage.getItem('paymentData')); }
+catch(_) { pd = null; }
+
+if (!pd) { alert('No payment data. Please select a bus first.'); window.location.href = 'search.html'; }
+
+// ── Fill order summary ────────────────────────────────────────
+function fmt(t) {
+  if (!t) return 'N/A';
+  try {
+    const [h, m] = t.split(':').map(Number);
+    const d = new Date(); d.setHours(h, m, 0, 0);
+    return d.toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit', hour12:true });
+  } catch(_) { return t; }
+}
+
+document.getElementById('ocFrom').textContent      = pd.from;
+document.getElementById('ocTo').textContent        = pd.to;
+document.getElementById('ocBus').textContent       = pd.busName;
+document.getElementById('ocDate').textContent      = new Date(pd.date+'T00:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+document.getElementById('ocDep').textContent       = fmt(pd.depTime);
+document.getElementById('ocSeats').textContent     = pd.seatNumbers + ` (${pd.numSeats} seat${pd.numSeats>1?'s':''})`;
+document.getElementById('ocPassenger').textContent = pd.passengerName || Session.name();
+document.getElementById('ocBase').textContent      = `₹${pd.farePerSeat} × ${pd.numSeats}`;
+document.getElementById('ocFee').textContent       = `₹${pd.serviceFee}`;
+document.getElementById('ocTotal').textContent     = `₹${pd.totalAmount}`;
+document.getElementById('payBtnText').textContent  = `Pay ₹${pd.totalAmount}`;
+
+// ── Method selection ──────────────────────────────────────────
+let currentMethod = 'UPI';
+
+function selectMethod(method, el) {
+  currentMethod = method;
+  document.querySelectorAll('.method-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  ['UPI','CARD','NETBANKING'].forEach(m => {
+    document.getElementById('form-'+m).style.display = m === method ? 'block' : 'none';
+  });
+}
+
+// ── Card formatting ───────────────────────────────────────────
+function formatCard(el) {
+  let v = el.value.replace(/\D/g,'').substring(0,16);
+  el.value = v.replace(/(.{4})/g,'$1 ').trim();
+}
+
+function formatExpiry(el) {
+  let v = el.value.replace(/\D/g,'');
+  if (v.length >= 2) v = v.substring(0,2) + '/' + v.substring(2,4);
+  el.value = v;
+}
+
+// ── Validate form ─────────────────────────────────────────────
+function validateForm() {
+  if (currentMethod === 'UPI') {
+    const upi = document.getElementById('upiId').value.trim();
+    if (!upi || !upi.includes('@')) { showToast('Enter a valid UPI ID (e.g. name@upi)','error'); return false; }
+  }
+  if (currentMethod === 'CARD') {
+    const num  = document.getElementById('cardNumber').value.replace(/\s/g,'');
+    const name = document.getElementById('cardName').value.trim();
+    const exp  = document.getElementById('cardExpiry').value.trim();
+    const cvv  = document.getElementById('cardCvv').value.trim();
+    if (num.length < 16)  { showToast('Enter valid 16-digit card number','error'); return false; }
+    if (!name)            { showToast('Enter cardholder name','error'); return false; }
+    if (exp.length < 5)   { showToast('Enter valid expiry (MM/YY)','error'); return false; }
+    if (cvv.length < 3)   { showToast('Enter valid CVV','error'); return false; }
+  }
+  if (currentMethod === 'NETBANKING') {
+    if (!document.getElementById('bankName').value) { showToast('Please select a bank','error'); return false; }
+  }
+  return true;
+}
+
+// ── Process payment ───────────────────────────────────────────
+async function processPayment() {
+  if (!validateForm()) return;
+
+  const btn = document.getElementById('payBtn');
+  btn.disabled = true;
+
+  // Show processing overlay with steps
+  showProcessing('Initiating payment...', 'Connecting to payment gateway');
+  await delay(800);
+  updateProcessing('Verifying details...', 'Checking seat availability');
+  await delay(700);
+  updateProcessing('Processing payment...', 'Please do not close this window');
+  await delay(1200);
+
+  try {
+    const body = {
+      busId:         pd.busId,
+      seatsBooked:   pd.numSeats,
+      seatNumbers:   pd.seatNumbers,
+      source:        pd.from,
+      destination:   pd.to,
+      travelDate:    pd.date,
+      amount:        pd.totalAmount,
+      paymentMethod: currentMethod,
+      upiId:         currentMethod === 'UPI'        ? document.getElementById('upiId').value.trim() : null,
+      cardNumber:    currentMethod === 'CARD'       ? document.getElementById('cardNumber').value.replace(/\s/g,'').slice(-4) : null,
+      bankName:      currentMethod === 'NETBANKING' ? document.getElementById('bankName').value : null,
+    };
+
+    console.log('[Payment] Sending request:', { ...body, cardNumber:'****' });
+
+    const result = await Api.processPayment(body, Session.token());
+
+    console.log('[Payment] Response:', result);
+
+    hideProcessing();
+
+    if (result.paymentStatus === 'SUCCESS') {
+      showSuccess(result);
+      // Save for confirmation page
+      sessionStorage.setItem('bookingConfirmation', JSON.stringify({
+        reservationId:  result.reservationId,
+        bookingId:      result.bookingId,
+        transactionId:  result.transactionId,
+        source:         result.source,
+        destination:    result.destination,
+        busName:        result.busName,
+        busType:        pd.busType,
+        driverName:     pd.driverName,
+        departureTime:  pd.depTime,
+        arrivalTime:    pd.arrTime,
+        seatNumbers:    result.seatNumbers?.split(',') || [],
+        seatNumber:     result.seatNumbers?.split(',')[0],
+        numSeats:       pd.numSeats,
+        passengerName:  result.passengerName,
+        reservationDate:result.travelDate,
+        reservationTime:new Date().toLocaleTimeString(),
+        totalFare:      result.amount,
+        farePerSeat:    pd.farePerSeat,
+        paymentMethod:  result.paymentMethod,
+        paymentDate:    result.paymentDate,
+      }));
+    } else {
+      showFailure(result);
+    }
+
+  } catch(err) {
+    hideProcessing();
+    console.error('[Payment] Error:', err.message);
+    showFailure({ message: err.message || 'Payment failed. Please try again.' });
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ── Show success modal ────────────────────────────────────────
+function showSuccess(r) {
+  document.getElementById('resultIcon').textContent  = '✅';
+  document.getElementById('resultTitle').innerHTML   = '<span style="color:#34d399">Payment Successful!</span>';
+  document.getElementById('resultMsg').textContent   = r.message;
+  document.getElementById('resultDetail').innerHTML  = `
+    <div class="rd-row"><span class="k">Booking ID</span><span class="v" style="color:#a78bfa">${r.bookingId}</span></div>
+    <div class="rd-row"><span class="k">Transaction ID</span><span class="v">${r.transactionId}</span></div>
+    <div class="rd-row"><span class="k">Amount Paid</span><span class="v" style="color:#34d399">₹${r.amount}</span></div>
+    <div class="rd-row"><span class="k">Method</span><span class="v">${r.paymentMethod}</span></div>
+    <div class="rd-row"><span class="k">Route</span><span class="v">${r.source} → ${r.destination}</span></div>
+    <div class="rd-row"><span class="k">Seats</span><span class="v">${r.seatNumbers}</span></div>
+    <div class="rd-row"><span class="k">Date</span><span class="v">${r.paymentDate}</span></div>`;
+  document.getElementById('resultActions').innerHTML = `
+    <button class="btn-r btn-success" onclick="window.location.href='confirmation.html'">
+      <i class="fa-solid fa-ticket"></i> View Ticket
+    </button>
+    <button class="btn-r btn-outline-r" onclick="window.print()">
+      <i class="fa-solid fa-print"></i> Print
+    </button>`;
+  document.getElementById('resultModal').classList.add('show');
+}
+
+// ── Show failure modal ────────────────────────────────────────
+function showFailure(r) {
+  document.getElementById('resultIcon').textContent  = '❌';
+  document.getElementById('resultTitle').innerHTML   = '<span style="color:#f87171">Payment Failed</span>';
+  document.getElementById('resultMsg').textContent   = r.message || 'Your payment could not be processed. Seat is NOT booked.';
+  document.getElementById('resultDetail').innerHTML  = `
+    <div class="rd-row"><span class="k">Status</span><span class="v" style="color:#f87171">FAILED</span></div>
+    <div class="rd-row"><span class="k">Seat Status</span><span class="v" style="color:#34d399">Still Available</span></div>
+    <div class="rd-row"><span class="k">Amount Charged</span><span class="v" style="color:#34d399">₹0 (Not charged)</span></div>`;
+  document.getElementById('resultActions').innerHTML = `
+    <button class="btn-r btn-retry" onclick="retryPayment()">
+      <i class="fa-solid fa-rotate-right"></i> Retry Payment
+    </button>
+    <button class="btn-r btn-outline-r" onclick="window.location.href='search.html'">
+      <i class="fa-solid fa-arrow-left"></i> Back to Search
+    </button>`;
+  document.getElementById('resultModal').classList.add('show');
+}
+
+function retryPayment() {
+  document.getElementById('resultModal').classList.remove('show');
+  document.getElementById('payBtn').disabled = false;
+}
+
+// ── Processing overlay helpers ────────────────────────────────
+function showProcessing(text, sub) {
+  document.getElementById('procText').textContent = text;
+  document.getElementById('procSub').textContent  = sub;
+  document.getElementById('processingOverlay').classList.add('show');
+}
+function updateProcessing(text, sub) {
+  document.getElementById('procText').textContent = text;
+  document.getElementById('procSub').textContent  = sub;
+}
+function hideProcessing() {
+  document.getElementById('processingOverlay').classList.remove('show');
+}
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+</script>
+</body>
+</html>

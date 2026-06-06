@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Select Seats — ReadyToRide</title>
+  <link rel="stylesheet" href="css/global.css"/>
+  <link rel="stylesheet" href="css/seat-selection.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="logo"><a href="index.html"><i class="fa-solid fa-bus-simple"></i> Ready<span>ToRide</span></a></div>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="search.html">Search Buses</a></li>
+    <li><a href="ticket-status.html">My Tickets</a></li>
+    <li><a href="track-bus.html">Track Bus</a></li>
+  </ul>
+  <div class="hamburger" id="hamburger"><span></span><span></span><span></span></div>
+</nav>
+
+<div class="page-wrapper">
+<div class="seat-page">
+
+  <!-- Bus summary -->
+  <div class="bus-summary card">
+    <div class="summary-route">
+      <span id="sumFrom" class="sum-city"></span>
+      <i class="fa-solid fa-arrow-right" style="color:var(--primary-lt)"></i>
+      <span id="sumTo" class="sum-city"></span>
+    </div>
+    <div class="summary-meta">
+      <span id="sumBusName"></span>
+      <span id="sumDate"></span>
+      <span id="sumType"></span>
+    </div>
+    <!-- Timing + live status row -->
+    <div class="timing-row" id="timingRow" style="display:flex;align-items:center;gap:1.2rem;flex-wrap:wrap;margin-top:.6rem;padding-top:.6rem;border-top:1px solid rgba(255,255,255,.06)">
+      <div class="timing-item">
+        <div class="timing-label"><i class="fa-solid fa-plane-departure" style="color:#34d399"></i> Departure</div>
+        <div class="timing-value" id="depTime">—</div>
+      </div>
+      <div class="timing-arrow"><i class="fa-solid fa-arrow-right" style="color:#6b6b8a"></i></div>
+      <div class="timing-item">
+        <div class="timing-label"><i class="fa-solid fa-plane-arrival" style="color:#a78bfa"></i> Arrival</div>
+        <div class="timing-value" id="arrTime">—</div>
+      </div>
+      <div class="timing-status" id="busStatusBadge" style="margin-left:auto"></div>
+    </div>
+    <div class="summary-stats">
+      <div class="stat-pill available-pill"><i class="fa-solid fa-circle-check"></i> <span id="statAvail">—</span> Available</div>
+      <div class="stat-pill booked-pill"><i class="fa-solid fa-circle-xmark"></i> <span id="statBooked">—</span> Booked</div>
+      <div class="stat-pill selected-pill"><i class="fa-solid fa-circle-dot"></i> <span id="statSelected">0</span> Selected</div>
+    </div>
+  </div>
+
+  <div class="seat-layout-wrapper">
+
+    <!-- Seat map -->
+    <div class="seat-panel card">
+      <div class="seat-legend">
+        <div class="legend-item"><div class="legend-box available"></div><span>Available</span></div>
+        <div class="legend-item"><div class="legend-box booked"></div><span>Booked</span></div>
+        <div class="legend-item"><div class="legend-box selected"></div><span>Selected</span></div>
+      </div>
+      <div class="seat-instruction" id="seatInstruction">Loading seat map...</div>
+      <div id="seatLoading" class="seat-loading">
+        <div class="spinner"></div>
+        <p>Fetching real-time seat availability...</p>
+      </div>
+      <div id="busLayout" class="bus-body" style="display:none"></div>
+    </div>
+
+    <!-- Booking panel -->
+    <div class="booking-panel card">
+      <h3><i class="fa-solid fa-ticket"></i> Booking Details</h3>
+      <div class="selected-seats-display" id="selectedSeatsDisplay" style="display:none">
+        <div class="ssl-label">Selected Seats</div>
+        <div class="ssl-badges" id="seatsBadges"></div>
+      </div>
+      <form id="bookingForm">
+        <div class="form-group">
+          <label>Travel Date <span>*</span></label>
+          <input type="date" id="travelDate" class="form-control" required/>
+        </div>
+        <div class="form-group">
+          <label>Passenger Name</label>
+          <input type="text" id="passengerName" class="form-control" readonly/>
+        </div>
+        <div class="form-group">
+          <label>Mobile Number</label>
+          <input type="tel" id="passengerMobile" class="form-control" placeholder="10-digit mobile"/>
+        </div>
+        <div class="price-breakdown">
+          <div class="price-row"><span>Base Fare</span><span id="prBase">₹0</span></div>
+          <div class="price-row"><span>Seats</span><span id="prSeats">× 0</span></div>
+          <div class="price-row"><span>Service Fee</span><span id="prService">₹0</span></div>
+          <div class="price-row total"><span>Total Amount</span><span id="prTotal">₹0</span></div>
+        </div>
+        <button type="submit" class="btn btn-primary w-full" id="bookBtn" disabled>
+          <i class="fa-solid fa-chair"></i> Select seats to continue
+        </button>
+      </form>
+      <p class="secure-note"><i class="fa-solid fa-shield-halved"></i> Secure & encrypted booking</p>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<footer><p>&copy; 2024 ReadyToRide</p></footer>
+<script src="js/api.js"></script>
+<script>
+// ── 1. Auth ───────────────────────────────────────────────────
+if (!Session.isLoggedIn()) { window.location.href = 'login.html'; }
+
+document.getElementById('hamburger').addEventListener('click', () =>
+  document.getElementById('navLinks').classList.toggle('open'));
+
+// ── 2. Validate busData ───────────────────────────────────────
+let busData;
+try { busData = JSON.parse(sessionStorage.getItem('selectedBus')); }
+catch(_) { busData = null; }
+
+if (!busData || !busData.busId) {
+  document.getElementById('seatLoading').innerHTML = `
+    <div style="text-align:center;padding:2rem">
+      <div style="font-size:2.5rem;margin-bottom:.75rem">⚠️</div>
+      <p style="color:#f87171;font-weight:600">No bus selected</p>
+      <p style="color:#8b8ba7;font-size:.85rem;margin:.5rem 0 1rem">Please go back and select a bus first.</p>
+      <a href="search.html" style="display:inline-flex;align-items:center;gap:.4rem;padding:.6rem 1.2rem;background:rgba(124,58,237,.2);border:1px solid rgba(124,58,237,.3);border-radius:8px;color:#a78bfa;font-size:.88rem;font-weight:600">← Back to Search</a>
+    </div>`;
+  throw new Error('No bus data');
+}
+
+// ── 3. Constants ──────────────────────────────────────────────
+const numSeats    = parseInt(busData.numSeats) || 1;
+const farePerSeat = parseFloat(busData.fare)   || 400;
+const serviceFee  = 50 * numSeats;
+const ROWS        = ['A','B','C','D','E','F','G','H','I','J'];
+let   selectedSeats = [];
+
+// ── 4. Helpers ────────────────────────────────────────────────
+function fmt(t) {
+  if (!t) return 'N/A';
+  try {
+    const [h, m] = t.split(':').map(Number);
+    const d = new Date(); d.setHours(h, m, 0, 0);
+    return d.toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit', hour12:true });
+  } catch(_) { return t; }
+}
+
+function isDeparted() {
+  if (!busData.depTime || !busData.date) return false;
+  if (busData.date !== new Date().toISOString().split('T')[0]) return false;
+  const [h, m] = busData.depTime.split(':').map(Number);
+  const dep = new Date(); dep.setHours(h, m, 0, 0);
+  return new Date() > dep;
+}
+
+// ── 5. Fill summary ───────────────────────────────────────────
+document.getElementById('sumFrom').textContent  = busData.from    || '—';
+document.getElementById('sumTo').textContent    = busData.to      || '—';
+document.getElementById('sumBusName').innerHTML = `<i class="fa-solid fa-bus"></i> ${busData.busName || 'Bus'}`;
+document.getElementById('sumDate').innerHTML    = `<i class="fa-solid fa-calendar"></i> ${busData.date || '—'}`;
+document.getElementById('sumType').innerHTML    = `<i class="fa-solid fa-tag"></i> ${busData.busType || 'Standard'}`;
+
+// Populate timing display
+document.getElementById('depTime').textContent = fmt(busData.depTime);
+document.getElementById('arrTime').textContent = fmt(busData.arrTime);
+
+// Show initial local status badge immediately
+const localS = localStatusSync();
+renderStatusBadge(localS.status, localS.message);
+
+function localStatusSync() {
+  if (!busData.depTime) return { status:'UPCOMING', message:'Departure time unknown' };
+  const today = new Date().toISOString().split('T')[0];
+  if (busData.date !== today) return { status:'UPCOMING', message:`Scheduled for ${busData.date}` };
+  try {
+    const [h, m] = busData.depTime.split(':').map(Number);
+    const dep = new Date(); dep.setHours(h, m, 0, 0);
+    const now = new Date();
+    const diff = Math.round((dep - now) / 60000);
+    if (now > dep)  return { status:'DEPARTED', message:`Departed at ${fmt(busData.depTime)}` };
+    if (diff <= 30) return { status:'BOARDING',  message:`Boarding — ${diff} min to departure` };
+    return { status:'UPCOMING', message:`Departs at ${fmt(busData.depTime)} (${diff} min)` };
+  } catch(_) { return { status:'UPCOMING', message:'' }; }
+}
+
+document.getElementById('passengerName').value = Session.name() || '';
+document.getElementById('travelDate').value    = busData.date || new Date().toISOString().split('T')[0];
+document.getElementById('travelDate').min      = new Date().toISOString().split('T')[0];
+document.getElementById('seatInstruction').textContent = `Select ${numSeats} seat${numSeats > 1 ? 's' : ''}`;
+updatePrice(0);
+
+// ── 6. Departure guard ────────────────────────────────────────
+if (isDeparted()) {
+  document.getElementById('seatLoading').style.display = 'none';
+  document.getElementById('busLayout').style.display   = 'block';
+  document.getElementById('busLayout').innerHTML = `
+    <div style="text-align:center;padding:3rem 1rem">
+      <div style="font-size:3rem;margin-bottom:1rem">🚌💨</div>
+      <h3 style="color:#f87171;font-size:1.2rem;margin-bottom:.5rem">Bus Has Already Departed</h3>
+      <p style="color:#8b8ba7;font-size:.9rem">
+        Departed at <strong style="color:#fbbf24">${fmt(busData.depTime)}</strong> ·
+        Now: <strong style="color:#fbbf24">${new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',hour12:true})}</strong>
+      </p>
+      <a href="search.html" style="display:inline-flex;align-items:center;gap:.4rem;margin-top:1.5rem;padding:.6rem 1.2rem;background:rgba(124,58,237,.2);border:1px solid rgba(124,58,237,.3);border-radius:8px;color:#a78bfa;font-size:.88rem;font-weight:600">← Back to Search</a>
+    </div>`;
+  const btn = document.getElementById('bookBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-flag-checkered"></i> Bus Departed';
+  btn.style.cssText = 'background:rgba(239,68,68,.2);border:1px solid rgba(239,68,68,.3);color:#f87171;cursor:not-allowed';
+  document.getElementById('seatInstruction').textContent = 'Booking closed — bus has departed';
+  document.getElementById('seatInstruction').style.cssText = 'background:rgba(239,68,68,.08);border-color:rgba(239,68,68,.25);color:#f87171';
+  throw new Error('Bus departed');
+}
+
+// ── 7. Load seat layout ───────────────────────────────────────
+async function loadSeatLayout() {
+  console.log(`[SeatLayout] Bus ${busData.busId} | Token: ${Session.token()?.substring(0,6)}...`);
+
+  // 8-second timeout guard — prevents infinite loading
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    console.warn('[SeatLayout] Timeout — using fallback');
+    renderFallback(busData.seats || 40, []);
+  }, 8000);
+
+  try {
+    const url = `http://localhost:8080/api/seats/${busData.busId}?token=${Session.token()}`;
+    console.log('[SeatLayout] GET', url);
+
+    const res  = await fetch(url);
+    const data = await res.json();
+
+    if (timedOut) return; // timeout already triggered fallback
+    clearTimeout(timer);
+
+    console.log('[SeatLayout] Response:', data);
+
+    if (!res.ok) {
+      console.warn('[SeatLayout] HTTP', res.status, data.message);
+      renderFallback(busData.seats || 40, []);
+      return;
+    }
+
+    if (!Array.isArray(data.seats) || data.seats.length === 0) {
+      console.warn('[SeatLayout] Empty seats — fallback');
+      renderFallback(busData.seats || 40, []);
+      return;
+    }
+
+    const booked = data.seats.filter(s => s.status === 'BOOKED').map(s => s.seatNumber);
+    console.log(`[SeatLayout] Total:${data.totalSeats} Avail:${data.availableSeats} Booked:${data.bookedSeats}`);
+    console.log('[SeatLayout] Booked seats:', booked.length ? booked.join(', ') : 'none');
+
+    document.getElementById('statAvail').textContent  = data.availableSeats;
+    document.getElementById('statBooked').textContent = data.bookedSeats;
+    renderLayout(data.seats);
+
+  } catch(err) {
+    if (timedOut) return;
+    clearTimeout(timer);
+    console.warn('[SeatLayout] Error:', err.message);
+    renderFallback(busData.seats || 40, []);
+  }
+}
+
+// ── 8. Render from API ────────────────────────────────────────
+function renderLayout(seats) {
+  const container = document.getElementById('busLayout');
+  document.getElementById('seatLoading').style.display = 'none';
+  container.style.display = 'block';
+  container.innerHTML = '';
+
+  const rowMap = {};
+  seats.forEach(s => {
+    const row = s.row || s.seatNumber.replace(/[0-9]/g, '');
+    const col = s.col || parseInt(s.seatNumber.replace(/[A-Z]/gi, ''));
+    if (!rowMap[row]) rowMap[row] = [];
+    rowMap[row].push({ ...s, row, col });
+  });
+
+  addDriverRow(container);
+  addColHeaders(container, 2);
+  Object.keys(rowMap).sort().forEach(r => {
+    const sorted = rowMap[r].sort((a,b) => a.col - b.col);
+    container.appendChild(buildRow(r, sorted.filter(s=>s.col<=2), sorted.filter(s=>s.col>2)));
+  });
+}
+
+// ── 9. Fallback layout ────────────────────────────────────────
+function renderFallback(total, bookedNums) {
+  console.log(`[SeatLayout] Fallback: ${total} seats`);
+  const bookedSet = new Set(bookedNums.map(n => String(n).trim().toUpperCase()));
+  const seats = [];
+  let count = 0;
+  for (let r = 0; r < ROWS.length && count < total; r++) {
+    for (let c = 1; c <= 4 && count < total; c++) {
+      const num = ROWS[r] + c;
+      seats.push({ seatNumber:num, status: bookedSet.has(num)?'BOOKED':'AVAILABLE', row:ROWS[r], col:c });
+      count++;
+    }
+  }
+
+  const avail  = seats.filter(s => s.status !== 'BOOKED').length;
+  const booked = seats.length - avail;
+  document.getElementById('statAvail').textContent  = avail;
+  document.getElementById('statBooked').textContent = booked;
+
+  const container = document.getElementById('busLayout');
+  document.getElementById('seatLoading').style.display = 'none';
+  container.style.display = 'block';
+  container.innerHTML = '';
+
+  const notice = document.createElement('div');
+  notice.style.cssText = 'font-size:.75rem;color:#f59e0b;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.2);border-radius:8px;padding:.4rem .8rem;margin-bottom:.75rem;display:flex;align-items:center;gap:.4rem';
+  notice.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Offline mode — live seat data unavailable. All seats shown as available.';
+  container.appendChild(notice);
+
+  addDriverRow(container);
+  addColHeaders(container, 2);
+  const rowMap = {};
+  seats.forEach(s => { if (!rowMap[s.row]) rowMap[s.row]=[]; rowMap[s.row].push(s); });
+  Object.keys(rowMap).sort().forEach(r => {
+    const rs = rowMap[r].sort((a,b)=>a.col-b.col);
+    container.appendChild(buildRow(r, rs.slice(0,2), rs.slice(2,4)));
+  });
+}
+
+// ── 10. DOM builders ──────────────────────────────────────────
+function addDriverRow(c) {
+  const el = document.createElement('div');
+  el.className = 'bus-driver-row';
+  el.innerHTML = `<div class="driver-icon"><i class="fa-solid fa-steering-wheel"></i></div><span>Driver</span><div class="bus-door"><i class="fa-solid fa-door-open"></i> Door</div>`;
+  c.appendChild(el);
+}
+
+function addColHeaders(c, n) {
+  const el = document.createElement('div');
+  el.className = 'seat-row header-row';
+  el.innerHTML = `<div class="row-label"></div>`;
+  for (let i=1;i<=n;i++) el.innerHTML += `<div class="col-header">${i}</div>`;
+  el.innerHTML += `<div class="aisle"></div>`;
+  for (let i=n+1;i<=n*2;i++) el.innerHTML += `<div class="col-header">${i}</div>`;
+  c.appendChild(el);
+}
+
+function buildRow(key, left, right) {
+  const row = document.createElement('div');
+  row.className = 'seat-row';
+  const lbl = document.createElement('div');
+  lbl.className = 'row-label'; lbl.textContent = key;
+  row.appendChild(lbl);
+  left.forEach(s  => row.appendChild(makeSeat(s)));
+  const aisle = document.createElement('div'); aisle.className='aisle';
+  row.appendChild(aisle);
+  right.forEach(s => row.appendChild(makeSeat(s)));
+  return row;
+}
+
+function makeSeat(s) {
+  const el = document.createElement('div');
+  const bk = s.status === 'BOOKED';
+  el.className   = `seat ${bk ? 'booked' : 'available'}`;
+  el.dataset.num = s.seatNumber;
+  el.title       = `${s.seatNumber} — ${bk ? 'Booked' : 'Available'}`;
+  el.innerHTML   = `<div class="seat-icon"><i class="fa-solid fa-couch"></i></div><div class="seat-num">${s.seatNumber}</div>`;
+  if (!bk) el.addEventListener('click', () => toggleSeat(el, s.seatNumber));
+  return el;
+}
+
+// ── 11. Selection ─────────────────────────────────────────────
+function toggleSeat(el, num) {
+  if (el.classList.contains('selected')) {
+    el.classList.replace('selected','available');
+    selectedSeats = selectedSeats.filter(s => s !== num);
+  } else {
+    if (selectedSeats.length >= numSeats) {
+      showToast(`Max ${numSeats} seat${numSeats>1?'s':''} allowed`, 'error');
+      el.classList.add('shake');
+      setTimeout(() => el.classList.remove('shake'), 500);
+      return;
+    }
+    el.classList.replace('available','selected');
+    selectedSeats.push(num);
+  }
+  syncUI();
+}
+
+function deselectSeat(num) {
+  const el = document.querySelector(`.seat[data-num="${num}"]`);
+  if (el) el.classList.replace('selected','available');
+  selectedSeats = selectedSeats.filter(s => s !== num);
+  syncUI();
+}
+
+function syncUI() {
+  document.getElementById('statSelected').textContent = selectedSeats.length;
+  const display = document.getElementById('selectedSeatsDisplay');
+  const badges  = document.getElementById('seatsBadges');
+  const btn     = document.getElementById('bookBtn');
+
+  if (selectedSeats.length > 0) {
+    display.style.display = 'block';
+    badges.innerHTML = selectedSeats.map(s =>
+      `<span class="seat-badge">${s} <i class="fa-solid fa-xmark" onclick="deselectSeat('${s}')" style="cursor:pointer;margin-left:4px"></i></span>`
+    ).join('');
+  } else {
+    display.style.display = 'none';
+  }
+
+  updatePrice(selectedSeats.length);
+  const ready = selectedSeats.length === numSeats;
+  btn.disabled = !ready;
+  btn.classList.toggle('pulse', ready);
+  btn.innerHTML = ready
+    ? `<i class="fa-solid fa-lock"></i> Confirm ${numSeats} Seat${numSeats>1?'s':''} — ₹${farePerSeat*numSeats+serviceFee}`
+    : `<i class="fa-solid fa-chair"></i> Select ${numSeats-selectedSeats.length} more seat${numSeats-selectedSeats.length>1?'s':''}`;
+}
+
+function updatePrice(count) {
+  document.getElementById('prBase').textContent    = `₹${farePerSeat}`;
+  document.getElementById('prSeats').textContent   = `× ${count}`;
+  document.getElementById('prService').textContent = `₹${50 * count}`;
+  document.getElementById('prTotal').textContent   = `₹${farePerSeat * count + 50 * count}`;
+}
+
+// ── 12. Proceed to Payment ────────────────────────────────────
+document.getElementById('bookingForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (selectedSeats.length !== numSeats) { showToast('Please select all required seats','error'); return; }
+  const date   = document.getElementById('travelDate').value;
+  const mobile = document.getElementById('passengerMobile').value.trim();
+  if (!date)   { showToast('Please select travel date','error'); return; }
+  if (mobile && !/^[6-9]\d{9}$/.test(mobile)) { showToast('Enter valid 10-digit mobile','error'); return; }
+
+  // Store payment data and go to payment page
+  sessionStorage.setItem('paymentData', JSON.stringify({
+    busId:       busData.busId,
+    busName:     busData.busName,
+    busType:     busData.busType,
+    driverName:  busData.driverName,
+    from:        busData.from,
+    to:          busData.to,
+    depTime:     busData.depTime,
+    arrTime:     busData.arrTime,
+    date,
+    seatNumbers: selectedSeats.join(','),
+    numSeats,
+    farePerSeat,
+    serviceFee,
+    totalAmount: farePerSeat * numSeats + serviceFee,
+    passengerName: Session.name(),
+    mobile,
+  }));
+
+  window.location.href = 'payment.html';
+});
+
+// ── 13. Start ─────────────────────────────────────────────────
+loadSeatLayout();
+pollBusStatus();
+setInterval(pollBusStatus, 30000); // re-check every 30 seconds
+
+// ── 14. Live bus status polling ───────────────────────────────
+async function pollBusStatus() {
+  try {
+    const s = await Api.getBusStatus(busData.busId, Session.token());
+    console.log('[BusStatus]', s.status, '|', s.message, '| serverTime:', s.serverTime);
+    renderStatusBadge(s.status, s.message);
+
+    // If status changed to DEPARTED while user is on page — block immediately
+    if (!s.canBook) {
+      blockDepartedUI(s.message);
+    }
+  } catch(e) {
+    // Non-fatal — use local JS check as fallback
+    const local = localStatus();
+    renderStatusBadge(local.status, local.message);
+    console.warn('[BusStatus] API unavailable, using local check:', local.status);
+  }
+}
+
+function localStatus() {
+  if (!busData.depTime) return { status:'UPCOMING', message:'Departure time unknown' };
+  const today = new Date().toISOString().split('T')[0];
+  if (busData.date !== today) return { status:'UPCOMING', message:`Scheduled for ${busData.date}` };
+  try {
+    const [h, m] = busData.depTime.split(':').map(Number);
+    const dep = new Date(); dep.setHours(h, m, 0, 0);
+    const now = new Date();
+    const diff = Math.round((dep - now) / 60000);
+    if (now > dep)    return { status:'DEPARTED', message:`Departed at ${fmt(busData.depTime)}` };
+    if (diff <= 30)   return { status:'BOARDING',  message:`Boarding — ${diff} min to departure` };
+    return { status:'UPCOMING', message:`Departs at ${fmt(busData.depTime)} (${diff} min)` };
+  } catch(_) { return { status:'UPCOMING', message:'' }; }
+}
+
+function renderStatusBadge(status, message) {
+  const badge = document.getElementById('busStatusBadge');
+  const styles = {
+    UPCOMING: 'background:rgba(124,58,237,.15);border:1px solid rgba(124,58,237,.3);color:#a78bfa',
+    BOARDING: 'background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.3);color:#fbbf24',
+    DEPARTED: 'background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.3);color:#f87171',
+  };
+  const icons = { UPCOMING:'🕐', BOARDING:'🚌', DEPARTED:'🏁' };
+  badge.style.cssText = `display:inline-flex;align-items:center;gap:.4rem;padding:.3rem .8rem;border-radius:20px;font-size:.78rem;font-weight:700;${styles[status]||styles.UPCOMING}`;
+  badge.innerHTML = `${icons[status]||'🕐'} ${status} — ${message}`;
+}
+
+function blockDepartedUI(message) {
+  // Disable all available seats
+  document.querySelectorAll('.seat.available, .seat.selected').forEach(el => {
+    el.classList.remove('available','selected');
+    el.classList.add('booked');
+    el.onclick = null;
+  });
+  selectedSeats = [];
+  syncUI();
+
+  const btn = document.getElementById('bookBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-flag-checkered"></i> Bus Already Departed — Booking Not Allowed';
+  btn.style.cssText = 'background:rgba(239,68,68,.2);border:1px solid rgba(239,68,68,.3);color:#f87171;cursor:not-allowed';
+
+  const instr = document.getElementById('seatInstruction');
+  instr.textContent = `⚠️ ${message}`;
+  instr.style.cssText = 'background:rgba(239,68,68,.08);border-color:rgba(239,68,68,.25);color:#f87171;font-weight:600';
+}
+</script>
+</body>
+</html>

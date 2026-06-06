@@ -1,0 +1,426 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Live Bus Tracker</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:'Segoe UI',system-ui,sans-serif;
+  background:#0a0a12;color:#f0efff;
+  min-height:100vh;
+  display:flex;flex-direction:column;align-items:center;
+  padding:2rem 1rem;
+}
+
+h1{
+  font-size:1.6rem;font-weight:800;
+  background:linear-gradient(135deg,#a78bfa,#f43f5e);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;
+  margin-bottom:.3rem;text-align:center;
+}
+.sub{color:#6b6b8a;font-size:.85rem;margin-bottom:2rem;text-align:center}
+
+/* ── Main announcement card ── */
+.main-card{
+  width:100%;max-width:680px;
+  background:linear-gradient(135deg,rgba(124,58,237,.18),rgba(244,63,94,.1));
+  border:1px solid rgba(124,58,237,.35);
+  border-radius:20px;
+  padding:2rem 2.5rem;
+  text-align:center;
+  margin-bottom:1.5rem;
+  position:relative;overflow:hidden;
+}
+.main-card::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse at 50% 0%,rgba(124,58,237,.15),transparent 70%);
+  pointer-events:none;
+}
+
+/* Live pulse */
+.live-badge{
+  display:inline-flex;align-items:center;gap:.5rem;
+  background:rgba(52,211,153,.12);
+  border:1px solid rgba(52,211,153,.3);
+  border-radius:25px;padding:.3rem .9rem;
+  font-size:.75rem;font-weight:700;color:#34d399;
+  text-transform:uppercase;letter-spacing:.5px;
+  margin-bottom:1.2rem;
+}
+.pulse-dot{
+  width:8px;height:8px;background:#34d399;border-radius:50%;
+  animation:pulse 1.5s infinite;
+}
+@keyframes pulse{
+  0%,100%{box-shadow:0 0 0 0 rgba(52,211,153,.6)}
+  70%{box-shadow:0 0 0 8px rgba(52,211,153,0)}
+}
+
+/* The main sentence */
+.announcement{
+  font-size:1.5rem;font-weight:700;
+  color:#fff;line-height:1.5;
+  margin-bottom:1rem;
+  min-height:2.5rem;
+}
+.ann-label{color:#8b8ba7;font-size:1rem;font-weight:400}
+.ann-place{color:#fbbf24;font-weight:800}
+.ann-time {color:#a78bfa;font-weight:800;font-family:monospace;font-size:1.6rem}
+
+/* ── Stats row ── */
+.stats-row{
+  display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;
+  width:100%;max-width:680px;margin-bottom:1.5rem;
+}
+.stat{
+  flex:1;min-width:140px;
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.07);
+  border-radius:14px;padding:1rem;
+  text-align:center;
+}
+.stat-icon{font-size:1.4rem;margin-bottom:.3rem}
+.stat-val{font-size:1rem;font-weight:700;color:#fff;margin-bottom:.2rem;min-height:1.4rem}
+.stat-lbl{font-size:.7rem;color:#6b6b8a;text-transform:uppercase;letter-spacing:.5px}
+
+/* ── Route progress ── */
+.route-card{
+  width:100%;max-width:680px;
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(124,58,237,.2);
+  border-radius:16px;padding:1.2rem 1.5rem;
+  margin-bottom:1.5rem;
+}
+.route-title{font-size:.78rem;color:#6b6b8a;text-transform:uppercase;letter-spacing:.5px;margin-bottom:.75rem}
+.route-bar{
+  display:flex;align-items:center;gap:.75rem;
+}
+.route-city{font-size:.9rem;font-weight:700;color:#fff;white-space:nowrap}
+.route-line{
+  flex:1;height:6px;background:rgba(255,255,255,.08);
+  border-radius:3px;position:relative;overflow:visible;
+}
+.route-fill{
+  height:100%;background:linear-gradient(90deg,#34d399,#a78bfa);
+  border-radius:3px;transition:width 1s ease;
+}
+.route-bus{
+  position:absolute;top:50%;transform:translateY(-50%);
+  font-size:1.1rem;transition:left 1s ease;
+  filter:drop-shadow(0 0 6px rgba(124,58,237,.8));
+}
+
+/* ── Debug console ── */
+.debug-card{
+  width:100%;max-width:680px;
+  background:rgba(0,0,0,.4);
+  border:1px solid rgba(255,255,255,.07);
+  border-radius:12px;overflow:hidden;
+}
+.debug-header{
+  padding:.6rem 1rem;background:rgba(0,0,0,.3);
+  font-size:.78rem;font-weight:600;color:#6b6b8a;
+  cursor:pointer;display:flex;align-items:center;gap:.5rem;
+  user-select:none;
+}
+.debug-header:hover{color:#a78bfa}
+.debug-body{padding:.75rem 1rem;max-height:200px;overflow-y:auto}
+.debug-body pre{font-size:.72rem;color:#34d399;font-family:monospace;line-height:1.7}
+</style>
+</head>
+<body>
+
+<h1>🚌 Live Bus Tracker</h1>
+<p class="sub">Location + Time — both dynamic, both real</p>
+
+<!-- Main announcement -->
+<div class="main-card">
+  <div class="live-badge"><div class="pulse-dot"></div> Live Tracking</div>
+  <div class="announcement" id="announcement">
+    <span class="ann-label">Fetching location...</span>
+  </div>
+  <div style="color:#6b6b8a;font-size:.8rem" id="coordsLine"></div>
+</div>
+
+<!-- Stats -->
+<div class="stats-row">
+  <div class="stat">
+    <div class="stat-icon">🕐</div>
+    <div class="stat-val" id="statTime">--:-- --</div>
+    <div class="stat-lbl">Current Time</div>
+  </div>
+  <div class="stat">
+    <div class="stat-icon">📍</div>
+    <div class="stat-val" id="statPlace">Fetching...</div>
+    <div class="stat-lbl">Current Location</div>
+  </div>
+  <div class="stat">
+    <div class="stat-icon">🚀</div>
+    <div class="stat-val" id="statSpeed">-- km/h</div>
+    <div class="stat-lbl">Speed</div>
+  </div>
+  <div class="stat">
+    <div class="stat-icon">⏱</div>
+    <div class="stat-val" id="statEta">--</div>
+    <div class="stat-lbl">ETA to Destination</div>
+  </div>
+</div>
+
+<!-- Route progress -->
+<div class="route-card">
+  <div class="route-title">Route Progress</div>
+  <div class="route-bar">
+    <div class="route-city" id="routeFrom">Chennai</div>
+    <div class="route-line" id="routeLine">
+      <div class="route-fill" id="routeFill" style="width:0%"></div>
+      <div class="route-bus" id="routeBus" style="left:0%">🚌</div>
+    </div>
+    <div class="route-city" id="routeTo">Coimbatore</div>
+  </div>
+  <div style="display:flex;justify-content:space-between;margin-top:.5rem;font-size:.72rem;color:#6b6b8a">
+    <span id="progressPct">0% complete</span>
+    <span id="progressDist">— km remaining</span>
+  </div>
+</div>
+
+<!-- Debug -->
+<div class="debug-card">
+  <div class="debug-header" onclick="toggleDebug()">
+    🖥 Debug Console (click to expand)
+    <span id="debugArrow" style="margin-left:auto">▼</span>
+  </div>
+  <div id="debugBody" class="debug-body" style="display:none">
+    <pre id="debugLog">Waiting for first update...</pre>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+//  CONFIGURATION
+// ═══════════════════════════════════════════════════════════════
+const ROUTE = {
+  from:  "Chennai",
+  to:    "Coimbatore",
+  fromCoords: [13.0827, 80.2707],
+  toCoords:   [11.0168, 76.9558],
+  distanceKm: 500
+};
+
+// Waypoints along the route for realistic simulation
+const WAYPOINTS = [
+  { name:"Koyambedu",    lat:13.0694, lng:80.1948 },
+  { name:"Tambaram",     lat:12.9249, lng:80.1000 },
+  { name:"Chengalpattu", lat:12.6921, lng:79.9764 },
+  { name:"Tindivanam",   lat:12.2340, lng:79.6530 },
+  { name:"Villupuram",   lat:11.9401, lng:79.4861 },
+  { name:"Salem",        lat:11.6643, lng:78.1460 },
+  { name:"Namakkal",     lat:11.2195, lng:78.1673 },
+  { name:"Erode",        lat:11.3410, lng:77.7172 },
+  { name:"Tiruppur",     lat:11.1085, lng:77.3411 },
+  { name:"Coimbatore",   lat:11.0168, lng:76.9558 },
+];
+
+// ═══════════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════════
+let progress    = 0.05 + Math.random() * 0.3;  // start partway through
+let currentLat  = WAYPOINTS[0].lat;
+let currentLng  = WAYPOINTS[0].lng;
+let placeName   = "Fetching location...";
+let speed       = 55;
+let geocodeCache = {};
+
+// ═══════════════════════════════════════════════════════════════
+//  1. CLOCK — updates every second
+// ═══════════════════════════════════════════════════════════════
+function getCurrentTime() {
+  return new Date().toLocaleTimeString("en-US", {
+    hour:   "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: true
+  });
+}
+
+function getTimeShort() {
+  return new Date().toLocaleTimeString("en-US", {
+    hour:   "2-digit",
+    minute: "2-digit",
+    hour12: true
+  });
+}
+
+// Clock tick — every 1 second
+setInterval(() => {
+  const t = getCurrentTime();
+  document.getElementById("statTime").textContent = t;
+  updateAnnouncement();   // re-render announcement with new time
+}, 1000);
+
+// ═══════════════════════════════════════════════════════════════
+//  2. LOCATION — updates every 5 seconds
+// ═══════════════════════════════════════════════════════════════
+function advancePosition() {
+  progress = Math.min(0.99, progress + 0.004 + Math.random() * 0.006);
+
+  // Interpolate between waypoints
+  const scaled = progress * (WAYPOINTS.length - 1);
+  const i      = Math.min(Math.floor(scaled), WAYPOINTS.length - 2);
+  const frac   = scaled - i;
+
+  currentLat = WAYPOINTS[i].lat + (WAYPOINTS[i+1].lat - WAYPOINTS[i].lat) * frac
+             + (Math.random() - 0.5) * 0.006;
+  currentLng = WAYPOINTS[i].lng + (WAYPOINTS[i+1].lng - WAYPOINTS[i].lng) * frac
+             + (Math.random() - 0.5) * 0.006;
+
+  speed = Math.round((45 + Math.random() * 25) * 10) / 10;
+}
+
+async function reverseGeocode(lat, lng) {
+  const key = `${lat.toFixed(3)},${lng.toFixed(3)}`;
+  if (geocodeCache[key]) return geocodeCache[key];
+
+  try {
+    const url  = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&addressdetails=1`;
+    const res  = await fetch(url, { headers: { "Accept-Language": "en" } });
+    const json = await res.json();
+
+    // Log raw API response for debugging
+    console.log("[Nominatim Raw Response]", json);
+
+    const addr = json.address || {};
+
+    // Extract best available place name
+    const area = addr.suburb       ||
+                 addr.neighbourhood||
+                 addr.village      ||
+                 addr.hamlet       ||
+                 addr.road         ||
+                 addr.county       || "";
+
+    const city  = addr.city   || addr.town || addr.state_district || "";
+    const state = addr.state  || "";
+
+    // Build display name
+    const parts = [area, city].filter(Boolean);
+    const name  = parts.length > 0 ? parts.join(", ") : (state || json.display_name || "En Route");
+
+    geocodeCache[key] = name;
+    return name;
+
+  } catch (err) {
+    console.warn("[Geocode failed]", err.message);
+    // Fallback: nearest waypoint name
+    return getNearestWaypoint(lat, lng);
+  }
+}
+
+function getNearestWaypoint(lat, lng) {
+  let best = WAYPOINTS[0];
+  let minD = Infinity;
+  WAYPOINTS.forEach(w => {
+    const d = Math.hypot(lat - w.lat, lng - w.lng);
+    if (d < minD) { minD = d; best = w; }
+  });
+  return "Near " + best.name;
+}
+
+// Location update loop — every 5 seconds
+async function locationTick() {
+  advancePosition();
+  placeName = await reverseGeocode(currentLat, currentLng);
+  updateStats();
+  updateAnnouncement();
+  updateRoute();
+  logDebug();
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  3. UPDATE UI
+// ═══════════════════════════════════════════════════════════════
+
+/** Main announcement: "Bus is currently at [Place] at [Time]" */
+function updateAnnouncement() {
+  const time = getTimeShort();
+  document.getElementById("announcement").innerHTML =
+    `<span class="ann-label">Bus is currently at </span>` +
+    `<span class="ann-place">${placeName}</span>` +
+    `<span class="ann-label"> at </span>` +
+    `<span class="ann-time">${time}</span>`;
+
+  document.getElementById("coordsLine").textContent =
+    `${currentLat.toFixed(5)}°N, ${currentLng.toFixed(5)}°E`;
+}
+
+function updateStats() {
+  const remainingKm = Math.round(ROUTE.distanceKm * (1 - progress));
+  const etaMins     = Math.round((remainingKm / speed) * 60);
+  const eta         = etaMins > 60
+    ? `${Math.floor(etaMins/60)}h ${etaMins%60}m`
+    : `${etaMins} min`;
+
+  document.getElementById("statPlace").textContent = placeName;
+  document.getElementById("statSpeed").textContent = speed + " km/h";
+  document.getElementById("statEta").textContent   = eta;
+}
+
+function updateRoute() {
+  const pct = Math.round(progress * 100);
+  const rem = Math.round(ROUTE.distanceKm * (1 - progress));
+
+  document.getElementById("routeFill").style.width = pct + "%";
+  document.getElementById("routeBus").style.left   = Math.min(pct, 94) + "%";
+  document.getElementById("progressPct").textContent  = pct + "% complete";
+  document.getElementById("progressDist").textContent = rem + " km remaining";
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  4. DEBUG LOG
+// ═══════════════════════════════════════════════════════════════
+function logDebug() {
+  const now = new Date();
+  const entry = {
+    current_time:  now.toLocaleTimeString("en-US", { hour12: true }),
+    current_place: placeName,
+    latitude:      currentLat.toFixed(5),
+    longitude:     currentLng.toFixed(5),
+    speed_kmh:     speed,
+    progress_pct:  Math.round(progress * 100) + "%",
+    route:         `${ROUTE.from} → ${ROUTE.to}`,
+  };
+
+  // Console log
+  console.log(
+    `%c[LIVE TRACKER] ${entry.current_time}`,
+    "color:#a78bfa;font-weight:bold"
+  );
+  console.log("  📍 Location:", entry.current_place);
+  console.log("  🌐 Coords:  ", entry.latitude + "°N,", entry.longitude + "°E");
+  console.log("  🚀 Speed:   ", entry.speed_kmh + " km/h");
+  console.log("  📊 Progress:", entry.progress_pct);
+
+  // On-page debug panel
+  document.getElementById("debugLog").textContent =
+    JSON.stringify(entry, null, 2);
+}
+
+function toggleDebug() {
+  const body  = document.getElementById("debugBody");
+  const arrow = document.getElementById("debugArrow");
+  const open  = body.style.display !== "none";
+  body.style.display  = open ? "none" : "block";
+  arrow.textContent   = open ? "▼" : "▲";
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  5. START
+// ═══════════════════════════════════════════════════════════════
+locationTick();                          // immediate first run
+setInterval(locationTick, 5000);         // location every 5s
+</script>
+</body>
+</html>
